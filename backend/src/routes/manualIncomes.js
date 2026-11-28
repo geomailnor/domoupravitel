@@ -6,16 +6,21 @@ import { requireAuth, requireAdmin } from '../jwt.js';
 const router = express.Router();
 
 // Помощна функция за проверка на месеца (същата като в payments.js)
-function isMonthInvalid(month) {
+// Помощна функция за проверка на месеца
+async function isMonthInvalid(month) {
+  // 1. Взимаме start_month от базата
+  const res = await pool.query("SELECT value FROM block_params WHERE name = 'start_month'");
+  const startMonth = res.rows[0]?.value;
+
+  // 2. Забраняваме месеци преди стартовия
+  if (startMonth && month < startMonth) {
+    return 'Не може да се добавят приходи за месец преди стартовия месец на системата.';
+  }
+
+  // 3. Забраняваме месеци повече от 3 месеца напред
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
-  const currentMonthStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
-
-  if (month < currentMonthStr) {
-    return 'Не може да се добавят приходи за минал месец.';
-  }
-
   let maxYear = currentYear;
   let maxMonth = currentMonth + 3;
   if (maxMonth > 12) {
@@ -89,7 +94,7 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
   }
 
   // НОВО: Проверка за минал месец или твърде далечно бъдеще
-  const monthError = isMonthInvalid(month);
+  const monthError = await isMonthInvalid(month);
   if (monthError) {
     return res.status(400).json({ error: monthError });
   }
@@ -136,7 +141,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Невалиден формат за месец. Трябва да е YYYY-MM' });
     }
     // НОВО: Проверка за минал месец или твърде далечно бъдеще
-    const monthError = isMonthInvalid(month);
+    const monthError = await isMonthInvalid(month);
     if (monthError) {
       return res.status(400).json({ error: monthError });
     }
