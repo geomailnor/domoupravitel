@@ -246,7 +246,17 @@
   text-align: left;
 }
 
-.apartments-table td:nth-child(n+7):nth-child(-n+11) {
+.apartments-table td:nth-child(7) {
+  padding-left: 0;
+  padding-right: 16px;
+}
+
+.apartments-table td:nth-child(8) {
+  padding-left: 0;
+  padding-right: 16px;
+}
+
+.apartments-table td:nth-child(n+9):nth-child(-n+11) {
   padding-left: 0;
   padding-right: 22px;
 }
@@ -254,76 +264,6 @@
 .apartments-table td:nth-child(12) {
   text-align: right;
   padding-right: 22px;
-}
-
-/* Специални ширини за таблицата с 11 колони (януари-април) */
-.apartments-table.is-11-cols {
-  width: 100%;
-  table-layout: fixed;
-  min-width: 1080px;
-}
-
-/* Колона 1: Ет. */
-.apartments-table.is-11-cols th:nth-child(1) {
-  width: 4%;
-}
-
-/* Колона 2: Ап.№ */
-.apartments-table.is-11-cols th:nth-child(2) {
-  width: 4%;
-}
-
-/* Колона 3: Собственик */
-.apartments-table.is-11-cols th:nth-child(3) {
-  width: 20%;
-}
-
-/* Колона 4: Бр. жив. */
-.apartments-table.is-11-cols th:nth-child(4) {
-  width: 8%;
-}
-
-/* Колона 5: Асанс. такса */
-.apartments-table.is-11-cols th:nth-child(5) {
-  width: 8%;
-}
-
-/* Колона 6: Асанс. ток */
-.apartments-table.is-11-cols th:nth-child(6) {
-  width: 8%;
-}
-
-/* Колона 7: Общ ток и Хонорар */
-.apartments-table.is-11-cols th:nth-child(7) {
-  width: 8%;
-}
-
-/* Колона 8: Фонд Р.О. */
-.apartments-table.is-11-cols th:nth-child(8) {
-  width: 8%;
-}
-
-/* Колона 9: Всичко */
-.apartments-table.is-11-cols th:nth-child(9) {
-  width: 8%;
-}
-
-.apartments-table.is-11-cols td:nth-child(9) {
-  padding-right: 26px;
-}
-
-/* Колона 10: Още */
-.apartments-table.is-11-cols th:nth-child(10) {
-  width: 10%;
-}
-
-.apartments-table.is-11-cols td:nth-child(10) {
-  padding-right: 0;
-}
-
-/* Колона 11: Бележки */
-.apartments-table.is-11-cols th:nth-child(11) {
-  width: 14%;
 }
 
 /* Бутон "Бързо въвеждане" */
@@ -671,7 +611,7 @@
 /* Числото в реда "Реално платено" */
 .apartments-table tfoot tr.paid-row td:nth-child(2) {
   padding-left: 0;
-  padding-right: 20px;
+  padding-right: 22px;
 }
 
 /* 3-та клетка (Асанс. ток) */
@@ -683,13 +623,13 @@
 /* 4-та клетка (Общ ток) */
 .apartments-table tfoot tr td:nth-child(4) {
   padding-left: 0;
-  padding-right: 30px;
+  padding-right: 24px;
 }
 
 /* 5-та клетка (Фонд Р.О.) */
 .apartments-table tfoot tr td:nth-child(5) {
   padding-left: 0;
-  padding-right: 30px;
+  padding-right: 24px;
 }
 
 /* 6-та клетка (Дом. сис.) */
@@ -708,18 +648,6 @@
 .apartments-table tfoot tr td:nth-child(8) {
   padding-left: 0 !important;
   padding-right: 21px !important;
-}
-
-/* (Общо за плащане) в 11-колонната таблица */
-/* Това е 6-та клетка в първия ред на tfoot */
-.apartments-table.is-11-cols tfoot tr.totals-row td:nth-child(6) {
-  padding-right: 25px;
-
-}
-
-/* Числото "0.00" (Реално платено) в 11-колонната таблица */
-.apartments-table.is-11-cols tfoot tr.paid-row td:nth-child(2) {
-  padding-right: 24px;
 }
 
 .apartments-table .revenue-label {

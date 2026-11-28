@@ -341,7 +341,7 @@ export default function AdminDashboard() {
         ) : (
 
           <div className="table-wrapper">
-            <table className={`apartments-table ${currentMonth < '2026-05' ? 'is-11-cols' : ''}`}>
+            <table className="apartments-table">
               <thead>
                 <tr>
                   <th>Ет.</th>
@@ -350,10 +350,10 @@ export default function AdminDashboard() {
                   <th>Бр.<br />жив.</th>
                   <th>Асанс.<br />такса</th>
                   <th>Асанс.<br />ток</th>
-                  <th>{currentMonth < '2026-05' ? 'Общ ток Хонорар' : 'Общ ток'}</th>
+                  <th>Общ<br />ток</th>
                   <th>Фонд<br />Р.О.</th>
-                  {currentMonth >= '2026-05' && <th>Дом.<br />сис.</th>}
-                  {currentMonth >= '2026-05' && <th>Хоно-<br />рар</th>}
+                  <th>Дом.<br />сис.</th>
+                  <th>Хоно-<br />рар</th>
                   <th>Всичко</th>
                   <th>Още</th>
                   <th>Бележки</th>
@@ -415,7 +415,7 @@ export default function AdminDashboard() {
                       />
                     </td>
 
-                    {/* Общ ток (за януари-април е обединен с хонорар) */}
+                    {/* Общ ток */}
                     <td className="text-right">
                       <EditableCell
                         value={Number(charge.general_power).toFixed(2)}
@@ -423,20 +423,10 @@ export default function AdminDashboard() {
                         isNumeric={true}
                         align="right"
                         requireDoubleClick={true}
-                        suggestions={
-                          currentMonth < '2026-05'
-                            ? [
-                              '3.00',
-                              (0.65 * 1 + 3.00).toFixed(2),
-                              (0.65 * 2 + 3.00).toFixed(2),
-                              (0.65 * 3 + 3.00).toFixed(2),
-                              (0.65 * 4 + 3.00).toFixed(2),
-                            ]
-                            : null
-                        }
                       />
                     </td>
 
+                    {/* Фонд Р.О. */}
                     <td className="text-right">
                       <EditableCell
                         value={Number(charge.fund_ro).toFixed(2)}
@@ -446,27 +436,25 @@ export default function AdminDashboard() {
                       />
                     </td>
 
-                    {/* Дом. сис. и Хонорар - показваме ги само след май 2026 */}
-                    {currentMonth >= '2026-05' && (
-                      <td className="text-right">
-                        <EditableCell
-                          value={Number(charge.intercom).toFixed(2)}
-                          onSave={(val) => handleInlineSave(charge.charge_id, 'intercom', val)}
-                          isNumeric={true}
-                          align="right"
-                        />
-                      </td>
-                    )}
-                    {currentMonth >= '2026-05' && (
-                      <td className="text-right">
-                        <EditableCell
-                          value={Number(charge.manager_fee).toFixed(2)}
-                          onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
-                          isNumeric={true}
-                          align="right"
-                        />
-                      </td>
-                    )}
+                    {/* Дом. сис. */}
+                    <td className="text-right">
+                      <EditableCell
+                        value={Number(charge.intercom).toFixed(2)}
+                        onSave={(val) => handleInlineSave(charge.charge_id, 'intercom', val)}
+                        isNumeric={true}
+                        align="right"
+                      />
+                    </td>
+
+                    {/* Хонорар */}
+                    <td className="text-right">
+                      <EditableCell
+                        value={Number(charge.manager_fee).toFixed(2)}
+                        onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
+                        isNumeric={true}
+                        align="right"
+                      />
+                    </td>
 
                     <td className="text-right font-bold">{Number(charge.total_amount).toFixed(2)}</td>
 
@@ -488,53 +476,27 @@ export default function AdminDashboard() {
                 ))}
               </tbody>
               <tfoot>
-                {currentMonth < '2026-05' ? (
-                  <>
-                    {/* TFOOT ЗА 11 КОЛОНИ (януари-април) */}
-                    <tr className="totals-row">
-                      <td colSpan="4" className="totals-label">Общо (за плащане):</td>
-                      <td className="text-right font-bold">{calculateTotals().elevator_fee.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().elevator_power.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().general_power.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().fund_ro.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().total_amount.toFixed(2)}</td>
-                      <td></td>
-                      <td></td>
-                    </tr>
-                    <tr className="totals-row paid-row">
-                      <td colSpan="8" className="paid-label">Реално платено:</td>
-                      <td className="text-right font-bold paid-amount">
-                        {calculatePaidTotals().total_amount.toFixed(2)}
-                      </td>
-                      <td></td>
-                      <td></td>
-                    </tr>
-                  </>
-                ) : (
-                  <>
-                    {/* TFOOT ЗА 13 КОЛОНИ (май-декември) */}
-                    <tr className="totals-row">
-                      <td colSpan="4" className="totals-label">Общо (за плащане):</td>
-                      <td className="text-right font-bold">{calculateTotals().elevator_fee.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().elevator_power.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().general_power.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().fund_ro.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().intercom.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().manager_fee.toFixed(2)}</td>
-                      <td className="text-right font-bold">{calculateTotals().total_amount.toFixed(2)}</td>
-                      <td></td>
-                      <td></td>
-                    </tr>
-                    <tr className="totals-row paid-row">
-                      <td colSpan="10" className="paid-label">Реално платено:</td>
-                      <td className="text-right font-bold paid-amount">
-                        {calculatePaidTotals().total_amount.toFixed(2)}
-                      </td>
-                      <td></td>
-                      <td></td>
-                    </tr>
-                  </>
-                )}
+                <tr className="totals-row">
+                  <td colSpan="4" className="totals-label">Общо (за плащане):</td>
+                  <td className="text-right font-bold">{calculateTotals().elevator_fee.toFixed(2)}</td>
+                  <td className="text-right font-bold">{calculateTotals().elevator_power.toFixed(2)}</td>
+                  <td className="text-right font-bold">{calculateTotals().general_power.toFixed(2)}</td>
+                  <td className="text-right font-bold">{calculateTotals().fund_ro.toFixed(2)}</td>
+                  <td className="text-right font-bold">{calculateTotals().intercom.toFixed(2)}</td>
+                  <td className="text-right font-bold">{calculateTotals().manager_fee.toFixed(2)}</td>
+                  <td className="text-right font-bold">{calculateTotals().total_amount.toFixed(2)}</td>
+                  <td></td> {/* Още */}
+                  <td></td> {/* Бележки */}
+                </tr>
+
+                <tr className="totals-row paid-row">
+                  <td colSpan="10" className="paid-label">Реално платено:</td>
+                  <td className="text-right font-bold paid-amount">
+                    {calculatePaidTotals().total_amount.toFixed(2)}
+                  </td>
+                  <td></td>
+                  <td></td>
+                </tr>
               </tfoot>
             </table>
           </div>
