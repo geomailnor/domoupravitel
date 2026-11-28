@@ -241,7 +241,20 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     let finalFundRo = (fund_ro !== undefined) ? parseFloat(fund_ro) : parseFloat(charge.fund_ro || 0);
     let finalIntercom = (intercom !== undefined) ? parseFloat(intercom) : parseFloat(charge.intercom || 0);
     let finalManagerFee = (manager_fee !== undefined) ? parseFloat(manager_fee) : parseFloat(charge.manager_fee || 0);
-    let finalGeneralPower = (general_power !== undefined) ? parseFloat(general_power) : calc.general_power;
+
+    // НОВО:    Ако месецът е преди май 2026, не пипаме general_power и fund_ro, освен ако не са подадени изрично
+    let finalGeneralPower;
+    if (charge.month < '2026-05') {
+      // За стари месеци взимаме стойността от базата, освен ако не е подадена изрично
+      finalGeneralPower = (general_power !== undefined) ? parseFloat(general_power) : parseFloat(charge.general_power || 0);
+      // Същото важи и за fund_ro (ако не е подаден, взимаме стария)
+      if (fund_ro === undefined) {
+        finalFundRo = parseFloat(charge.fund_ro || 0);
+      }
+    } else {
+      // За нови месеци използваме изчислената стойност
+      finalGeneralPower = (general_power !== undefined) ? parseFloat(general_power) : calc.general_power;
+    }
     // ⭐ Преизчисляваме total_amount, като се уверяваме, че всичко е число
     const finalTotalAmount = Math.round(
       (finalElevatorFee + finalElevatorPower + finalGeneralPower + finalFundRo + finalIntercom + finalManagerFee) * 100
