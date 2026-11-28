@@ -156,6 +156,7 @@ export default function ResidentView() {
                       {history.monthly
                         .filter(m => {
                           const now = new Date();
+                          // 1. Изчисляваме края на периода (текущ + 3 месеца)
                           const currentYear = now.getFullYear();
                           const currentMonthNum = now.getMonth() + 1;
                           let endYear = currentYear;
@@ -165,7 +166,18 @@ export default function ResidentView() {
                             endYear += 1;
                           }
                           const endMonth = `${endYear}-${String(endMonthNum).padStart(2, '0')}`;
-                          return m.month <= endMonth;
+
+                          // 2. Изчисляваме началото на периода (преди 12 месеца)
+                          let startYear = currentYear;
+                          let startMonthNum = currentMonthNum - 11;
+                          if (startMonthNum <= 0) {
+                            startMonthNum += 12;
+                            startYear -= 1;
+                          }
+                          const startMonthStr = `${startYear}-${String(startMonthNum).padStart(2, '0')}`;
+
+                          // 3. Връщаме само месеците в диапазона [startMonthStr, endMonth]
+                          return m.month >= startMonthStr && m.month <= endMonth;
                         })
                         .sort((a, b) => a.month.localeCompare(b.month))
                         .map((m) => (

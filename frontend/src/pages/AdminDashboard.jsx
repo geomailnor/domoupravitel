@@ -34,6 +34,7 @@ export default function AdminDashboard() {
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date();
     const year = now.getFullYear();
+    // const year = 2028;
     const month = String(now.getMonth() + 1).padStart(2, '0');
     return `${year}-${month}`;
   });
@@ -230,9 +231,17 @@ export default function AdminDashboard() {
                 }}
                 className="year-selector"
               >
-                {[new Date().getFullYear(), new Date().getFullYear() + 1].map(year => (
-                  <option key={year} value={year}>{year}</option>
-                ))}
+                {(() => {
+                  const currentYear = new Date().getFullYear();
+                  const startYear = startMonth ? parseInt(startMonth.split('-')[0], 10) : currentYear;
+                  const years = [];
+                  for (let y = startYear; y <= currentYear + 1; y++) {
+                    years.push(y);
+                  }
+                  return years.map(year => (
+                    <option key={year} value={year}>{year}</option>
+                  ));
+                })()}
               </select>
               <select
                 value={currentMonth.split('-')[1]}
@@ -485,8 +494,8 @@ export default function AdminDashboard() {
                   <td className="text-right font-bold">{calculateTotals().intercom.toFixed(2)}</td>
                   <td className="text-right font-bold">{calculateTotals().manager_fee.toFixed(2)}</td>
                   <td className="text-right font-bold">{calculateTotals().total_amount.toFixed(2)}</td>
-                  <td></td> {/* Още */}
-                  <td></td> {/* Бележки */}
+                  <td></td>
+                  <td></td>
                 </tr>
 
                 <tr className="totals-row paid-row">
