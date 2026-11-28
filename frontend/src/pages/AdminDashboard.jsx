@@ -29,8 +29,15 @@ export default function AdminDashboard() {
   const [selectedCharge, setSelectedCharge] = useState(null);
   const [startMonth, setStartMonth] = useState('');
   const [rates, setRates] = useState({ elevator_fee_rate: 1.10, elevator_power_rate: 0.85, });
+
   // Цени за периода януари-април 2026
-  const oldRates = { elevator_fee_rate: 1.13, elevator_power_rate: 0.82, };
+  const oldRates = {
+    elevator_fee_rate: 1.13,
+    elevator_power_rate: 0.82,
+    general_power_rate: 0.67,
+    fund_ro_rate: 1.53,
+    manager_fee_rate: 0.51,
+  };
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date();
     const year = now.getFullYear();
@@ -432,6 +439,12 @@ export default function AdminDashboard() {
                         isNumeric={true}
                         align="right"
                         requireDoubleClick={true}
+                        suggestions={[
+                          (currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65).toFixed(2),
+                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65) * 2).toFixed(2),
+                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65) * 3).toFixed(2),
+                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65) * 4).toFixed(2)
+                        ]}
                       />
                     </td>
 
@@ -442,6 +455,9 @@ export default function AdminDashboard() {
                         onSave={(val) => handleInlineSave(charge.charge_id, 'fund_ro', val)}
                         isNumeric={true}
                         align="right"
+                        suggestions={[
+                          (currentMonth < '2026-05' ? oldRates.fund_ro_rate : 3.00).toFixed(2)
+                        ]}
                       />
                     </td>
 
@@ -462,6 +478,9 @@ export default function AdminDashboard() {
                         onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
                         isNumeric={true}
                         align="right"
+                        suggestions={[
+                          (currentMonth < '2026-05' ? oldRates.manager_fee_rate : 3.00).toFixed(2)
+                        ]}
                       />
                     </td>
 
