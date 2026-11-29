@@ -1,7 +1,7 @@
 // backend/src/routes/settings.js
 import express from 'express';
 import pool from '../db.js';
-import { requireAuth } from '../jwt.js';
+import { requireAuth, requireAdmin } from '../jwt.js';
 
 const router = express.Router();
 
@@ -26,7 +26,7 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 // PUT /api/settings – обновяване на цените (само за админ)
-router.put('/', requireAuth, async (req, res) => {
+router.put('/', requireAuth, requireAdmin, async (req, res) => {
   try {
     const {
       elevator_fee_rate, elevator_power_rate, general_power_rate,

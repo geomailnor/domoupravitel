@@ -69,18 +69,21 @@ router.put('/:number', requireAuth, requireAdmin, async (req, res) => {
 
     const result = await pool.query(`
       UPDATE apartments
-      SET owner_name = $1,
-          phone = $2,
-          notes = $3,
-          residents = $4
+      SET owner_name = CASE WHEN $6 THEN $1 ELSE owner_name END,
+      phone = CASE WHEN $7 THEN $2 ELSE phone END,
+      notes = CASE WHEN $8 THEN $3 ELSE notes END,
+      residents = COALESCE($4, residents)
       WHERE number = $5
       RETURNING id, number, floor, residents, owner_name, phone, notes, created_at
-    `, [
+`, [
       owner_name || null,
       phone || null,
       notes || null,
-      residents || 0,
-      number
+      residents ?? null,
+      number,
+      owner_name !== undefined,
+      phone !== undefined,
+      notes !== undefined
     ]);
 
     res.json(result.rows[0]);

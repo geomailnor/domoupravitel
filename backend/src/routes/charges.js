@@ -87,7 +87,7 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
       elevator_fee_rate: 1.10, elevator_power_rate: 0.85, general_power_rate: 0.65,
       fund_ro_rate: 3.00, intercom_rate: 1.00, manager_fee_rate: 3.00
     };
-    Object.assign(rates, defaultRates, rates);
+    Object.assign(rates, { ...defaultRates, ...rates });
     // 2. Проверяваме дали има записи за този месец
     const checkRes = await pool.query('SELECT COUNT(*) FROM monthly_charges WHERE month = $1', [month]);
 
@@ -189,7 +189,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       elevator_fee_rate: 1.10, elevator_power_rate: 0.85, general_power_rate: 0.65,
       fund_ro_rate: 3.00, intercom_rate: 1.00, manager_fee_rate: 3.00
     };
-    Object.assign(rates, defaultRates, rates);
+    Object.assign(rates, { ...defaultRates, ...rates });
 
     // 2. Вземаме данните за апартамента и текущия запис
     const chargeRes = await pool.query(`
@@ -203,7 +203,6 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       return res.status(404).json({ error: 'Записът не е намерен' });
     }
     const charge = chargeRes.rows[0];
-
     // 3. Определяме новите стойности
     const newResidents = residents_count !== undefined ? parseInt(residents_count) : charge.residents_count;
 
@@ -286,9 +285,15 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     if (is_vacant !== undefined) {
       await pool.query('UPDATE apartments SET is_vacant = $1 WHERE id = $2', [isVacant, charge.ap_id]);
     }
-    // Ако сме променили residents_count, обновяваме и apartments таблицата
-    // (за да може първият месец да взима правилните данни)
-    if (residents_count !== undefined) {
+    // Определяме текущия месец според часовата зона в България
+    const currentMonth = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Europe/Sofia',
+      year: 'numeric',
+      month: '2-digit'
+    }).format(new Date());
+
+    // Обновяваме основния брой живущи само за текущия месец
+    if (residents_count !== undefined && charge.month === currentMonth) {
       await pool.query(
         'UPDATE apartments SET residents = $1 WHERE id = $2',
         [finalResidents, charge.ap_id]
