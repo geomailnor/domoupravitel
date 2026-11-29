@@ -5,14 +5,16 @@
   flex-direction: column;
   align-items: center;
   overflow-y: auto;
+  overflow-x: auto;
   padding: 1rem;
 }
 
 .monthly-report-content {
   max-width: 800px;
+  min-width: 668px;
   height: auto;
   padding: 0 2rem;
-  margin-top: 0;
+  margin: 0 auto;
 }
 
 /* Контроли */
@@ -21,6 +23,8 @@
   gap: 1rem;
   align-items: center;
   margin-bottom: 1rem;
+  min-width: 668px;
+  justify-content: center;
 }
 
 .month-picker {
@@ -167,6 +171,12 @@
   /* Увеличава разстоянието между редовете */
   line-height: 1.5;
   /* По-добро междуредие */
+}
+
+@media (max-width: 700px) {
+  .monthly-report-overlay {
+    align-items: flex-start;
+  }
 }
 
 /* === ПРИНТИРАНЕ === */
