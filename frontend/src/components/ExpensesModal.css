@@ -1,9 +1,8 @@
 /* Модален контейнер */
 .expenses-modal-content {
   max-width: 800px;
-  min-width: 700px;
+  min-width: 750px;
   height: 89vh;
-  /* overflow-x: hidden; */
 }
 
 /* Полета (Начално салдо и форма) */

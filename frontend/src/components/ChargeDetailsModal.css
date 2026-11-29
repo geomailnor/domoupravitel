@@ -709,17 +709,12 @@
 }
 
 /* === RESPONSIVE === */
-@media (max-width: 825px) {
+.charge-details-modal {
+  min-width: 780px;
+  max-width: 825px;
+}
 
-  .payments-table td.description-cell {
-    overflow: hidden;
-  }
-
-  .table-wrapper {
-    overflow-x: auto;
-  }
-
-  .payments-table {
-    min-width: 694px;
-  }
+.charge-details-modal .payments-table {
+  min-width: 0;
+  width: 100%;
 }

@@ -267,7 +267,7 @@ export default function ChargeDetailsModal({ apartment, currentMonth, onClose, o
   }
   return (
     <div className="modal-overlay">
-      <div className="modal-content" ref={modalRef} style={{ maxWidth: '800px' }}>
+      <div className="modal-content charge-details-modal" ref={modalRef}>
         <div className="modal-header">
           <button className="modal-close" onClick={onClose}>×</button>
         </div>
