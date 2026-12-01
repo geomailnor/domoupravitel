@@ -84,3 +84,26 @@
   padding: 0.6rem 0.75rem;
   border-bottom: 1px solid #f0f0f0;
 }
+
+.manual-incomes-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.manual-incomes-main {
+  flex: 1;
+}
+
+.manual-incomes-actions {
+  margin-top: auto;
+}
+
+.manual-incomes-month-badge {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border: 2px solid #d18a2e;
+  background: #fff4df;
+  border-radius: 4px;
+  white-space: nowrap;
+}
