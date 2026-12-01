@@ -215,11 +215,38 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
 
     // 5. Ръчни приходи (наеми и др.) за месеца – отиват в К2
     const manualRes = await pool.query(`
-      SELECT SUM(amount)::numeric AS total
+      SELECT
+        category,
+        CASE
+          WHEN category = 'other'
+          THEN NULLIF(TRIM(description), '')
+          ELSE NULL
+        END AS description,
+        SUM(amount)::numeric AS total
       FROM manual_incomes
       WHERE month = $1
-    `, [month]);
-    const manualIncome = parseFloat(manualRes.rows[0]?.total) || 0;
+      GROUP BY 1, 2
+      ORDER BY 1, 2
+`, [month]);
+
+    let manualIncome = 0;
+    let rentIncome = 0;
+    const otherIncomeItems = [];
+
+    manualRes.rows.forEach(r => {
+      const amount = parseFloat(r.total) || 0;
+
+      manualIncome += amount;
+
+      if (r.category === 'rent') {
+        rentIncome += amount;
+      } else {
+        otherIncomeItems.push({
+          description: r.description || 'Други приходи',
+          amount: amount
+        });
+      }
+    });
 
     // 6. Разходи за месеца (разделени по каси)
     const expensesRes = await pool.query(`
@@ -372,6 +399,8 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
           fund_ro: k2IncomeFund.toFixed(2),
           other: k2IncomeOther.toFixed(2),
           manual: manualIncome.toFixed(2),
+          rent: rentIncome.toFixed(2),
+          other_items: otherIncomeItems,
           total: (k2IncomeFund + k2IncomeOther + manualIncome).toFixed(2),
         },
         expenses: {

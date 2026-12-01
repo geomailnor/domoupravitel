@@ -205,7 +205,19 @@ export default function PrintMonthlyReport({ month, onClose }) {
               <tr><td>Салдо от предходен месец:</td><td className="amount">{data.k2.prev_balance} €</td></tr>
               <tr><td colSpan="2"><strong>Приходи:</strong></td></tr>
               <tr><td className="indent">Фонд Р.О.:</td><td className="amount">{data.k2.income.fund_ro} €</td></tr>
-              <tr><td className="indent">От наеми:</td><td className="amount">{data.k2.income.manual} €</td></tr>
+              <tr>
+                <td className="indent">От наеми:</td>
+                <td className="amount">{data.k2.income.rent} €</td>
+              </tr>
+
+              {data.k2.income.other_items.map((item, index) => (
+                <tr key={index}>
+                  <td className="indent">{item.description}:</td>
+                  <td className="amount">
+                    {Number(item.amount).toFixed(2)} €
+                  </td>
+                </tr>
+              ))}
               <tr><td className="indent">От допълнителни такси:</td><td className="amount">{data.k2.income.other} €</td></tr>
               <tr className="total-row"><td>Общо приходи:</td><td className="amount">{data.k2.income.total} €</td></tr>
 

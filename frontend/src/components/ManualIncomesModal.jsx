@@ -9,6 +9,14 @@ import { monthLabel } from './i18n/translate.js';
 // import '../pages/Dashboard.css';
 // import './ExpensesModal.css';
 import './ManualIncomesModal.css';
+const getTodayDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+};
 
 export default function ManualIncomesModal({ onClose }) {
   const [incomes, setIncomes] = useState([]);
@@ -17,13 +25,13 @@ export default function ManualIncomesModal({ onClose }) {
   const [showForm, setShowForm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const modalRef = useRef(null);
-  const monthInputRef = useRef(null);
+  const dateInputRef = useRef(null);
 
   useFocusTrap(modalRef, !deleteConfirm);
   useScrollLock();
 
   const [formData, setFormData] = useState({
-    month: new Date().toISOString().slice(0, 7),
+    date: getTodayDate(),
     amount: '',
     category: 'rent',
     description: '',
@@ -45,12 +53,16 @@ export default function ManualIncomesModal({ onClose }) {
   }, []);
 
   const handleSave = async () => {
+    if (!formData.date) {
+      toast.error('Изберете дата');
+      return;
+    }
     const num = parseFloat(formData.amount);
     if (isNaN(num) || num <= 0) {
       toast.error('Въведете валидна сума');
       return;
     }
-    if (!formData.description.trim()) {
+    if (formData.category === 'other' && !formData.description.trim()) {
       toast.error('Въведете описание');
       return;
     }
@@ -58,7 +70,7 @@ export default function ManualIncomesModal({ onClose }) {
     setSaving(true);
     try {
       await api.post('/manual-incomes', {
-        month: formData.month,
+        date: formData.date,
         amount: num,
         category: formData.category,
         description: formData.description.trim(),
@@ -67,7 +79,7 @@ export default function ManualIncomesModal({ onClose }) {
       toast.success('Приходът е добавен');
       setShowForm(false);
       setFormData({
-        month: new Date().toISOString().slice(0, 7),
+        date: getTodayDate(),
         amount: '',
         category: 'rent',
         description: '',
@@ -80,12 +92,12 @@ export default function ManualIncomesModal({ onClose }) {
       toast.error(err.response?.data?.error || 'Грешка при добавяне');
       // Изчистваме полетата при грешка
       setFormData({
-        month: new Date().toISOString().slice(0, 7),
+        date: getTodayDate(),
         amount: '',
         category: 'rent',
         description: '',
       });
-      setTimeout(() => monthInputRef.current?.focus(), 100);
+      setTimeout(() => dateInputRef.current?.focus(), 100);
     } finally {
       setSaving(false);
     }
@@ -123,7 +135,7 @@ export default function ManualIncomesModal({ onClose }) {
                 <table className="manual-incomes-table">
                   <thead>
                     <tr>
-                      <th>Месец</th>
+                      <th>Дата</th>
                       <th>Сума</th>
                       <th>Категория</th>
                       <th>Описание</th>
@@ -133,7 +145,11 @@ export default function ManualIncomesModal({ onClose }) {
                   <tbody>
                     {incomes.map((inc) => (
                       <tr key={inc.id}>
-                        <td>{monthLabel(inc.month)}</td>
+                        <td>
+                          {inc.date
+                            ? new Date(`${inc.date}T00:00:00`).toLocaleDateString('bg-BG')
+                            : monthLabel(inc.month)}
+                        </td>
                         <td className="text-right expense-row">{parseFloat(inc.amount).toFixed(2)} €</td>
                         <td className="text-center">
                           {inc.category === 'rent' ? 'Наем' : 'Друго'}
@@ -155,12 +171,12 @@ export default function ManualIncomesModal({ onClose }) {
               ) : (
                 <div className="expenses-add-form">
                   <div className="expenses-form-row">
-                    <label>Месец:</label>
+                    <label>Дата:</label>
                     <input
-                      type="month"
-                      ref={monthInputRef}
-                      value={formData.month}
-                      onChange={(e) => setFormData({ ...formData, month: e.target.value })}
+                      type="date"
+                      ref={dateInputRef}
+                      value={formData.date}
+                      onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                     />
                   </div>
                   <div className="expenses-form-row">
@@ -195,7 +211,9 @@ export default function ManualIncomesModal({ onClose }) {
                     </select>
                   </div>
                   <div className="expenses-form-row">
-                    <label>Описание:</label>
+                    <label>
+                      Описание {formData.category === 'other' ? '(задължително)' : '(по желание)'}:
+                    </label>
                     <input
                       type="text"
                       value={formData.description}

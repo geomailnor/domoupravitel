@@ -68,10 +68,10 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const result = await pool.query(`
-      SELECT id, month, amount, category, description, created_at
+      SELECT id, month, date, amount, category, description, created_at
       FROM manual_incomes
       ${whereClause}
-      ORDER BY month DESC, created_at DESC
+      ORDER BY month DESC, date DESC NULLS LAST, created_at DESC
     `, values);
 
     res.json(result.rows);
@@ -83,15 +83,28 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
 
 // POST /api/manual-incomes – създава нов ръчен приход (само админ)
 router.post('/', requireAuth, requireAdmin, async (req, res) => {
-  const { month, amount, category, description } = req.body;
+  const { date, amount, category, description } = req.body;
 
-  if (!month || amount == null || !category) {
-    return res.status(400).json({ error: 'Липсват задължителни полета: month, amount, category' });
+  if (!date || amount == null || !category) {
+    return res.status(400).json({
+      error: 'Липсват задължителни полета: дата, сума, категория'
+    });
   }
 
-  if (!/^\d{4}-\d{2}$/.test(month)) {
-    return res.status(400).json({ error: 'Невалиден формат за месец. Трябва да е YYYY-MM' });
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'Невалиден формат на датата' });
   }
+
+  const parsedDate = new Date(date);
+
+  if (
+    isNaN(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== date
+  ) {
+    return res.status(400).json({ error: 'Невалидна дата' });
+  }
+
+  const month = date.slice(0, 7);
 
   // НОВО: Проверка за минал месец или твърде далечно бъдеще
   const monthError = await isMonthInvalid(month);
@@ -111,10 +124,10 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
 
   try {
     const result = await pool.query(`
-      INSERT INTO manual_incomes (month, amount, category, description)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, month, amount, category, description, created_at
-    `, [month, amountNum, category, description || null]);
+      INSERT INTO manual_incomes (month, date, amount, category, description)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, month, date, amount, category, description, created_at
+`, [month, date, amountNum, category, description || null]);
 
     res.status(201).json(result.rows[0]);
   } catch (error) {
@@ -130,18 +143,41 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     return res.status(400).json({ error: 'Невалиден id' });
   }
 
-  const { month, amount, category, description } = req.body;
+  const { date, amount, category, description } = req.body;
 
-  if (month === undefined && amount === undefined && category === undefined && description === undefined) {
-    return res.status(400).json({ error: 'Поне едно поле трябва да е подадено' });
+  if (req.body.month !== undefined && date === undefined) {
+    return res.status(400).json({
+      error: 'За промяна на месеца въведете точна дата'
+    });
   }
 
-  if (month !== undefined) {
-    if (!/^\d{4}-\d{2}$/.test(month)) {
-      return res.status(400).json({ error: 'Невалиден формат за месец. Трябва да е YYYY-MM' });
+  if (date === undefined && amount === undefined &&
+    category === undefined && description === undefined) {
+    return res.status(400).json({
+      error: 'Поне едно поле трябва да е подадено'
+    });
+  }
+
+  let month;
+
+  if (date !== undefined) {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ error: 'Невалиден формат на датата' });
     }
-    // НОВО: Проверка за минал месец или твърде далечно бъдеще
+
+    const parsedDate = new Date(date);
+
+    if (
+      isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== date
+    ) {
+      return res.status(400).json({ error: 'Невалидна дата' });
+    }
+
+    month = date.slice(0, 7);
+
     const monthError = await isMonthInvalid(month);
+
     if (monthError) {
       return res.status(400).json({ error: monthError });
     }
@@ -172,7 +208,15 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     const values = [];
     let paramIndex = 1;
 
-    if (month !== undefined) { updates.push(`month = $${paramIndex}`); values.push(month); paramIndex++; }
+    if (date !== undefined) {
+      updates.push(`date = $${paramIndex}`);
+      values.push(date);
+      paramIndex++;
+
+      updates.push(`month = $${paramIndex}`);
+      values.push(month);
+      paramIndex++;
+    }
     if (amount !== undefined) { updates.push(`amount = $${paramIndex}`); values.push(amountNum); paramIndex++; }
     if (category !== undefined) { updates.push(`category = $${paramIndex}`); values.push(category); paramIndex++; }
     if (description !== undefined) { updates.push(`description = $${paramIndex}`); values.push(description || null); paramIndex++; }
@@ -183,7 +227,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       UPDATE manual_incomes
       SET ${updates.join(', ')}
       WHERE id = $${paramIndex}
-      RETURNING id, month, amount, category, description, created_at
+      RETURNING id, month, date, amount, category, description, created_at
     `, values);
 
     res.json(result.rows[0]);

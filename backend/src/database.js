@@ -96,16 +96,18 @@ async function createTables() {
     `);
 
     // 7. manual_incomes (НОВА ТАБЛИЦА)
+    // 7. manual_incomes
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS manual_incomes (
-        id SERIAL PRIMARY KEY,
-        month CHAR(7) NOT NULL,
-        amount NUMERIC(10,2) NOT NULL,
-        category VARCHAR(30) NOT NULL,
-        description VARCHAR(300),
-        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
+  CREATE TABLE IF NOT EXISTS manual_incomes (
+    id SERIAL PRIMARY KEY,
+    month CHAR(7) NOT NULL,
+    date DATE,
+    amount NUMERIC(10,2) NOT NULL,
+    category VARCHAR(30) NOT NULL,
+    description VARCHAR(300),
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+  );
+`);
 
     // Индекси
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_payments_apartment ON payments(ap_id);`);
