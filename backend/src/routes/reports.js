@@ -223,24 +223,43 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
 
     // 6. Разходи за месеца (разделени по каси)
     const expensesRes = await pool.query(`
-      SELECT cash_box, category, SUM(amount)::numeric AS total
-      FROM expenses
-      WHERE to_char(date, 'YYYY-MM') = $1
-      GROUP BY cash_box, category
-    `, [month]);
+  SELECT
+    cash_box,
+    COALESCE(category, 'other') AS category,
+    CASE
+      WHEN COALESCE(category, 'other') = 'other'
+      THEN NULLIF(TRIM(description), '')
+      ELSE NULL
+    END AS description,
+    SUM(amount)::numeric AS total
+    FROM expenses
+    WHERE to_char(date, 'YYYY-MM') = $1
+    GROUP BY 1, 2, 3
+    ORDER BY 1, 2, 3
+`, [month]);
 
     const expensesK1 = {};
     const expensesK2 = {};
+    const expenseItemsK1 = [];
+    const expenseItemsK2 = [];
+
     let totalExpensesK1 = 0;
     let totalExpensesK2 = 0;
 
     expensesRes.rows.forEach(r => {
       const amount = parseFloat(r.total);
+      const item = {
+        category: r.category,
+        description: r.description,
+        amount: amount
+      };
       if (r.cash_box === 'K1') {
         expensesK1[r.category] = (expensesK1[r.category] || 0) + amount;
+        expenseItemsK1.push(item);
         totalExpensesK1 += amount;
       } else {
         expensesK2[r.category] = (expensesK2[r.category] || 0) + amount;
+        expenseItemsK2.push(item);
         totalExpensesK2 += amount;
       }
     });
@@ -342,6 +361,7 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
         },
         expenses: {
           by_category: expensesK1,
+          items: expenseItemsK1,
           total: totalExpensesK1.toFixed(2),
         },
         balance: currentBalanceK1.toFixed(2),
@@ -356,6 +376,7 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
         },
         expenses: {
           by_category: expensesK2,
+          items: expenseItemsK2,
           total: totalExpensesK2.toFixed(2),
         },
         balance: currentBalanceK2.toFixed(2),

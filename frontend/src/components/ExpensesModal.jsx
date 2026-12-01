@@ -6,6 +6,7 @@ import ConfirmModal from './ConfirmModal.jsx';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useRef } from 'react';
 import { useScrollLock } from '../hooks/useScrollLock.js';
+import { bg } from './i18n/bg.js';
 import '../pages/Dashboard.css';
 import './ExpensesModal.css';
 
@@ -39,7 +40,7 @@ export default function ExpensesModal({ onClose }) {
     amount: '',
     description: '',
     cash_box: 'K1',
-    category: 'other',
+    category: 'elevator_power'
   });
 
   // Зареждане на разходите
@@ -89,7 +90,7 @@ export default function ExpensesModal({ onClose }) {
       toast.error('Въведете валидна сума');
       return;
     }
-    if (!formData.description.trim()) {
+    if (formData.category === 'other' && !formData.description.trim()) {
       toast.error('Въведете описание');
       return;
     }
@@ -112,7 +113,7 @@ export default function ExpensesModal({ onClose }) {
         amount: '',
         description: '',
         cash_box: 'K1',
-        category: 'other'
+        category: 'elevator_power'
       });
 
       // Презареждаме
@@ -262,6 +263,7 @@ export default function ExpensesModal({ onClose }) {
                       <th>Дата</th>
                       <th>Сума</th>
                       <th>Каса</th>
+                      <th>Категор.</th>
                       <th>Описание</th>
                       <th>Изтрий</th>
                     </tr>
@@ -272,6 +274,7 @@ export default function ExpensesModal({ onClose }) {
                         <td>{new Date(e.date).toLocaleDateString('bg-BG')}</td>
                         <td className="text-right expense-row">{parseFloat(e.amount).toFixed(2)} €</td>
                         <td className="text-center">{e.cash_box || 'К1'}</td>
+                        <td>{bg.expenseCategories[e.category] || e.category || '—'}</td>
                         <td>{e.description || '—'}</td>
                         <td className="text-center">
                           <button className="delete-other-btn" onClick={() => setDeleteConfirm(e.id)}>🗑️</button>
@@ -354,7 +357,7 @@ export default function ExpensesModal({ onClose }) {
                     </select>
                   </div>
                   <div className="expenses-form-row">
-                    <label>Описание:</label>
+                    <label>Описание {formData.category === 'other' ? '(задължително)' : '(по желание)'}:</label>
                     <input
                       type="text"
                       value={formData.description}

@@ -183,17 +183,14 @@ export default function PrintMonthlyReport({ month, onClose }) {
               <tr className="total-row"><td>Общо приходи:</td><td className="amount">{data.k1.income.total} €</td></tr>
 
               <tr><td colSpan="2"><strong>Разходи:</strong></td></tr>
-              {Object.entries(
-                Object.entries(data.k1.expenses.by_category).reduce((acc, [cat, amt]) => {
-                  // Обединяваме 'other' и 'null' в общ ключ 'other'
-                  const key = (cat === 'null' || cat === 'other') ? 'other' : cat;
-                  acc[key] = (acc[key] || 0) + Number(amt);
-                  return acc;
-                }, {})
-              ).map(([cat, amt]) => (
-                <tr key={cat}>
-                  <td className="indent">{expenseCategoryLabel(cat)}:</td>
-                  <td className="amount">{Number(amt).toFixed(2)} €</td>
+              {data.k1.expenses.items.map((item, index) => (
+                <tr key={index}>
+                  <td className="indent">
+                    {item.description || expenseCategoryLabel(item.category)}:
+                  </td>
+                  <td className="amount">
+                    {Number(item.amount).toFixed(2)} €
+                  </td>
                 </tr>
               ))}
               <tr className="total-row"><td>Общо разходи:</td><td className="amount">{data.k1.expenses.total} €</td></tr>
@@ -213,16 +210,14 @@ export default function PrintMonthlyReport({ month, onClose }) {
               <tr className="total-row"><td>Общо приходи:</td><td className="amount">{data.k2.income.total} €</td></tr>
 
               <tr><td colSpan="2"><strong>Разходи:</strong></td></tr>
-              {Object.entries(
-                Object.entries(data.k2.expenses.by_category).reduce((acc, [cat, amt]) => {
-                  const key = (cat === 'null' || cat === 'other') ? 'other' : cat;
-                  acc[key] = (acc[key] || 0) + Number(amt);
-                  return acc;
-                }, {})
-              ).map(([cat, amt]) => (
-                <tr key={cat}>
-                  <td className="indent">{expenseCategoryLabel(cat)}:</td>
-                  <td className="amount">{Number(amt).toFixed(2)} €</td>
+              {data.k2.expenses.items.map((item, index) => (
+                <tr key={index}>
+                  <td className="indent">
+                    {item.description || expenseCategoryLabel(item.category)}:
+                  </td>
+                  <td className="amount">
+                    {Number(item.amount).toFixed(2)} €
+                  </td>
                 </tr>
               ))}
               <tr className="total-row"><td>Общо разходи:</td><td className="amount">{data.k2.expenses.total} €</td></tr>

@@ -1,8 +1,9 @@
 /* Модален контейнер */
 .expenses-modal-content {
-  max-width: 800px;
-  min-width: 750px;
+  max-width: 900px;
+  min-width: 850px;
   height: 89vh;
+  scrollbar-gutter: stable;
 }
 
 /* Полета (Начално салдо и форма) */
@@ -129,7 +130,7 @@
 
 /* Връщаме нормалния шрифт за таблицата с разходи */
 /* Ширини на колоните за таблицата с разходи */
-.expenses-modal-content .expenses-table th:nth-child(1) {
+/* .expenses-modal-content .expenses-table th:nth-child(1) {
   font-family: inherit;
   font-size: inherit;
   width: 23%;
@@ -154,7 +155,6 @@
   text-align: center;
 }
 
-/* Подравняване на текста в клетките */
 .expenses-modal-content .expenses-table td:nth-child(1) {
   text-align: left;
 }
@@ -172,6 +172,50 @@
 }
 
 .expenses-modal-content .expenses-table td:nth-child(5) {
+  text-align: center;
+} */
+/* Ширини на колоните */
+.expenses-modal-content .expenses-table th:nth-child(1) {
+  font-family: inherit;
+  font-size: inherit;
+  width: 19%;
+}
+
+.expenses-modal-content .expenses-table th:nth-child(2) {
+  width: 13%;
+  padding-right: 24px;
+}
+
+.expenses-modal-content .expenses-table th:nth-child(3) {
+  width: 8%;
+  text-align: center;
+}
+
+.expenses-modal-content .expenses-table th:nth-child(4) {
+  width: 20%;
+  text-align: center;
+}
+
+.expenses-modal-content .expenses-table th:nth-child(5) {
+  width: 30%;
+  text-align: center;
+}
+
+.expenses-modal-content .expenses-table th:nth-child(6) {
+  width: 10%;
+  text-align: center;
+}
+
+/* Подравняване на клетките */
+.expenses-modal-content .expenses-table td:nth-child(1) {
+  text-align: left;
+}
+
+.expenses-modal-content .expenses-table td:nth-child(2) {
+  text-align: right;
+}
+
+.expenses-modal-content .expenses-table td:nth-child(n+3) {
   text-align: center;
 }
 
