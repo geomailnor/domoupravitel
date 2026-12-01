@@ -28,8 +28,14 @@ export default function AdminDashboard() {
   const [floorFilter, setFloorFilter] = useState('');
   const [selectedCharge, setSelectedCharge] = useState(null);
   const [startMonth, setStartMonth] = useState('');
-  const [rates, setRates] = useState({ elevator_fee_rate: 1.10, elevator_power_rate: 0.85, });
-
+  const [rates, setRates] = useState({
+    elevator_fee_rate: 1.10,
+    elevator_power_rate: 0.85,
+    general_power_rate: 0.65,
+    fund_ro_rate: 3.00,
+    intercom_rate: 1.00,
+    manager_fee_rate: 3.00,
+  });
   // Цени за периода януари-април 2026
   const oldRates = {
     elevator_fee_rate: 1.13,
@@ -111,8 +117,12 @@ export default function AdminDashboard() {
         const response = await api.get('/settings');
         setStartMonth(response.data.start_month || '');
         setRates({
-          elevator_fee_rate: response.data.elevator_fee_rate || 1.10,
-          elevator_power_rate: response.data.elevator_power_rate || 0.85,
+          elevator_fee_rate: Number(response.data.elevator_fee_rate ?? 1.10),
+          elevator_power_rate: Number(response.data.elevator_power_rate ?? 0.85),
+          general_power_rate: Number(response.data.general_power_rate ?? 0.65),
+          fund_ro_rate: Number(response.data.fund_ro_rate ?? 3.00),
+          intercom_rate: Number(response.data.intercom_rate ?? 1.00),
+          manager_fee_rate: Number(response.data.manager_fee_rate ?? 3.00),
         });
       } catch {
         console.error('Грешка при зареждане на настройки');
@@ -440,10 +450,10 @@ export default function AdminDashboard() {
                         align="right"
                         requireDoubleClick={true}
                         suggestions={[
-                          (currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65) * 2).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65) * 3).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : 0.65) * 4).toFixed(2)
+                          (currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate).toFixed(2),
+                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate) * 2).toFixed(2),
+                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate) * 3).toFixed(2),
+                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate) * 4).toFixed(2)
                         ]}
                       />
                     </td>
@@ -456,7 +466,7 @@ export default function AdminDashboard() {
                         isNumeric={true}
                         align="right"
                         suggestions={[
-                          (currentMonth < '2026-05' ? oldRates.fund_ro_rate : 3.00).toFixed(2)
+                          (currentMonth < '2026-05' ? oldRates.fund_ro_rate : rates.fund_ro_rate).toFixed(2)
                         ]}
                       />
                     </td>
@@ -468,6 +478,11 @@ export default function AdminDashboard() {
                         onSave={(val) => handleInlineSave(charge.charge_id, 'intercom', val)}
                         isNumeric={true}
                         align="right"
+                        suggestions={
+                          currentMonth < '2026-05'
+                            ? ['0.00']
+                            : ['0.00', Number(rates.intercom_rate).toFixed(2)]
+                        }
                       />
                     </td>
 
@@ -478,9 +493,13 @@ export default function AdminDashboard() {
                         onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
                         isNumeric={true}
                         align="right"
-                        suggestions={[
-                          (currentMonth < '2026-05' ? oldRates.manager_fee_rate : 3.00).toFixed(2)
-                        ]}
+                        suggestions={
+                          currentMonth < '2026-05'
+                            ? [0, 1, 2, 3, 4].map(n =>
+                              (oldRates.manager_fee_rate * n).toFixed(2)
+                            )
+                            : ['0.00', Number(rates.manager_fee_rate).toFixed(2)]
+                        }
                       />
                     </td>
 

@@ -6,31 +6,42 @@ import { requireAuth, requireAdmin } from '../jwt.js';
 const router = express.Router();
 
 // Помощна функция за проверка на месеца спрямо текущата дата
-function isMonthInvalid(month) {
+async function isMonthInvalid(month) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return 'Невалиден месец.';
+  }
+
+  const result = await pool.query(
+    'SELECT value FROM block_params WHERE name = $1',
+    ['start_month']
+  );
+
+  const startMonth = result.rows[0]?.value;
+
+  if (!startMonth) {
+    return 'Не е зададен начален месец в настройките.';
+  }
+
+  if (month < startMonth) {
+    return `Не може да се добавят такси преди ${startMonth}.`;
+  }
+
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-  const currentMonthStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+  const maxDate = new Date(
+    now.getFullYear(),
+    now.getMonth() + 3,
+    1
+  );
 
-  // 1. Проверка за минал месец
-  if (month < currentMonthStr) {
-    return 'Не може да се добавят плащания за минал месец.';
-  }
-
-  // 2. Проверка за повече от 3 месеца напред
-  let maxYear = currentYear;
-  let maxMonth = currentMonth + 3;
-  if (maxMonth > 12) {
-    maxMonth -= 12;
-    maxYear += 1;
-  }
-  const maxMonthStr = `${maxYear}-${String(maxMonth).padStart(2, '0')}`;
+  const maxMonthStr = `${maxDate.getFullYear()}-${String(
+    maxDate.getMonth() + 1
+  ).padStart(2, '0')}`;
 
   if (month > maxMonthStr) {
     return 'Не може да се добавят плащания за повече от 3 месеца напред.';
   }
 
-  return null; // Всичко е наред
+  return null;
 }
 
 // GET /api/payments – списък с плащания (само админ)
@@ -191,7 +202,7 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
   }
 
   // НОВО: Проверка за минал месец или твърде далечно бъдеще
-  const monthError = isMonthInvalid(month);
+  const monthError = await isMonthInvalid(month);
   if (monthError) {
     return res.status(400).json({ error: monthError });
   }
@@ -394,7 +405,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       }
 
       // НОВО: Проверка за минал месец или твърде далечно бъдеще
-      const monthError = isMonthInvalid(month);
+      const monthError = await isMonthInvalid(month);
       if (monthError) {
         return res.status(400).json({ error: monthError });
       }
@@ -513,7 +524,7 @@ router.post('/bulk', requireAuth, requireAdmin, async (req, res) => {
     }
 
     // НОВО: Проверка за минал месец или твърде далечно бъдеще
-    const monthError = isMonthInvalid(p.month);
+    const monthError = await isMonthInvalid(p.month);
     if (monthError) {
       return res.status(400).json({ error: `Ап. ${p.apartment_number}: ${monthError}` });
     }
