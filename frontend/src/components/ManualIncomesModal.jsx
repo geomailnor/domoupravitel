@@ -7,7 +7,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useScrollLock } from '../hooks/useScrollLock.js';
 import { monthLabel } from './i18n/translate.js';
 // import '../pages/Dashboard.css';
-// import './ExpensesModal.css';
+import './ExpensesModal.css';
 import './ManualIncomesModal.css';
 const getTodayDate = () => {
   const now = new Date();
@@ -35,11 +35,16 @@ export default function ManualIncomesModal({ onClose, month }) {
     return today.slice(0, 7) === month ? today : '';
   };
 
-  const minDate = `${month}-01`;
-
   const [year, monthNumber] = month.split('-').map(Number);
   const lastDay = new Date(year, monthNumber, 0).getDate();
-  const maxDate = `${month}-${lastDay}`;
+
+  const days = Array.from(
+    { length: lastDay },
+    (_, i) => String(i + 1).padStart(2, '0')
+  );
+
+  const monthName = new Date(year, monthNumber - 1, 1)
+    .toLocaleDateString('bg-BG', { month: 'long' });
 
   const [formData, setFormData] = useState({
     date: getDefaultDate(),
@@ -198,17 +203,30 @@ export default function ManualIncomesModal({ onClose, month }) {
                   <div className="expenses-add-form">
                     <div className="expenses-form-row">
                       <label>Дата:</label>
-                      <input
-                        type="date"
-                        ref={dateInputRef}
-                        value={formData.date}
-                        min={minDate}
-                        max={maxDate}
-                        onChange={(e) => setFormData({
-                          ...formData,
-                          date: e.target.value
-                        })}
-                      />
+                      <div className="expense-date-fields">
+                        <select
+                          ref={dateInputRef}
+                          value={formData.date ? formData.date.slice(8, 10) : ''}
+                          onChange={(e) => setFormData({
+                            ...formData,
+                            date: e.target.value ? `${month}-${e.target.value}` : ''
+                          })}
+                        >
+                          <option value="">Ден</option>
+
+                          {days.map(day => (
+                            <option key={day} value={day}>{day}</option>
+                          ))}
+                        </select>
+
+                        <select value={monthNumber} disabled>
+                          <option value={monthNumber}>{monthName}</option>
+                        </select>
+
+                        <select value={year} disabled>
+                          <option value={year}>{year}</option>
+                        </select>
+                      </div>
                     </div>
                     <div className="expenses-form-row">
                       <label>Сума (€):</label>

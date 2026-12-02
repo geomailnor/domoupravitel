@@ -128,52 +128,6 @@
   margin-bottom: 1rem;
 }
 
-/* Връщаме нормалния шрифт за таблицата с разходи */
-/* Ширини на колоните за таблицата с разходи */
-/* .expenses-modal-content .expenses-table th:nth-child(1) {
-  font-family: inherit;
-  font-size: inherit;
-  width: 23%;
-}
-
-.expenses-modal-content .expenses-table th:nth-child(2) {
-  width: 15%;
-  padding-right: 24px;
-}
-
-.expenses-modal-content .expenses-table th:nth-child(3) {
-  width: 10%;
-  text-align: center;
-}
-
-.expenses-modal-content .expenses-table th:nth-child(4) {
-  width: 40%;
-}
-
-.expenses-modal-content .expenses-table th:nth-child(5) {
-  width: 12%;
-  text-align: center;
-}
-
-.expenses-modal-content .expenses-table td:nth-child(1) {
-  text-align: left;
-}
-
-.expenses-modal-content .expenses-table td:nth-child(2) {
-  text-align: right;
-}
-
-.expenses-modal-content .expenses-table td:nth-child(3) {
-  text-align: center;
-}
-
-.expenses-modal-content .expenses-table td:nth-child(4) {
-  text-align: left;
-}
-
-.expenses-modal-content .expenses-table td:nth-child(5) {
-  text-align: center;
-} */
 /* Ширини на колоните */
 .expenses-modal-content .expenses-table th:nth-child(1) {
   font-family: inherit;
@@ -213,6 +167,7 @@
 
 .expenses-modal-content .expenses-table td:nth-child(2) {
   text-align: right;
+  padding-right: 24px;
 }
 
 .expenses-modal-content .expenses-table td:nth-child(n+3) {
@@ -259,4 +214,62 @@
 .toggle-balances-btn:active {
   transform: scale(0.97);
   box-shadow: none;
+}
+
+.expenses-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.expenses-main {
+  flex: 1;
+}
+
+.expenses-actions {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.expenses-month-badge {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border: 2px solid #d18a2e;
+  background: #fff4df;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+
+.expense-date-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.expense-date-fields select:nth-child(1) {
+  width: 102px;
+}
+
+.expense-date-fields select:nth-child(2) {
+  width: 145px;
+  text-transform: capitalize;
+}
+
+.expense-date-fields select:nth-child(3) {
+  width: 110px;
+}
+
+.expenses-add-form select {
+  height: 36px;
+  padding: 8px 36px 8px 12px;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+  color: #222;
+}
+
+.expense-date-fields select:disabled {
+  cursor: not-allowed;
 }

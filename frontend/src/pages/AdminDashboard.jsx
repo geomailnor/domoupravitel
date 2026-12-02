@@ -625,7 +625,7 @@ export default function AdminDashboard() {
           />
         )}
         {showExpensesModal && (
-          <ExpensesModal onClose={() => setShowExpensesModal(false)} />
+          <ExpensesModal onClose={() => setShowExpensesModal(false)} month={currentMonth} />
         )}
         {showManualIncomes && (
           <ManualIncomesModal month={currentMonth} onClose={() => setShowManualIncomes(false)} />
