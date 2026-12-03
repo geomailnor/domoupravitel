@@ -128,11 +128,24 @@
   margin-bottom: 1rem;
 }
 
+.expenses-table tbody tr {
+  height: 53px;
+}
+
+.expenses-table tbody tr:hover {
+  background: #d6eaf8;
+}
+
+.expenses-table tbody td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
 /* Ширини на колоните */
 .expenses-modal-content .expenses-table th:nth-child(1) {
   font-family: inherit;
   font-size: inherit;
-  width: 19%;
+  width: 14%;
 }
 
 .expenses-modal-content .expenses-table th:nth-child(2) {
@@ -146,17 +159,22 @@
 }
 
 .expenses-modal-content .expenses-table th:nth-child(4) {
-  width: 20%;
+  width: 19%;
   text-align: center;
 }
 
 .expenses-modal-content .expenses-table th:nth-child(5) {
-  width: 30%;
+  width: 22%;
   text-align: center;
 }
 
 .expenses-modal-content .expenses-table th:nth-child(6) {
-  width: 10%;
+  width: 13%;
+  text-align: center;
+}
+
+.expenses-modal-content .expenses-table th:nth-child(7) {
+  width: 11%;
   text-align: center;
 }
 
@@ -167,11 +185,28 @@
 
 .expenses-modal-content .expenses-table td:nth-child(2) {
   text-align: right;
-  padding-right: 24px;
+  padding-right: 20px;
 }
 
 .expenses-modal-content .expenses-table td:nth-child(n+3) {
   text-align: center;
+}
+
+.expenses-table .edit-expense-btn,
+.expenses-table .delete-other-btn {
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.expenses-table .edit-expense-btn:hover,
+.expenses-table .delete-other-btn:hover {
+  background: #b8daf2;
+  transform: scale(1.1);
 }
 
 .expenses-add-form {

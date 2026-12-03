@@ -164,11 +164,6 @@
   white-space: nowrap;
 }
 
-/* .apartments-table td:nth-child(4),
-.apartments-table td:nth-child(5) {
-  text-align: center;
-} */
-
 .apartments-table tbody tr:nth-child(even) {
   background: #f0f2f5;
 }

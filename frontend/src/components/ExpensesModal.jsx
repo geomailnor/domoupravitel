@@ -16,6 +16,7 @@ export default function ExpensesModal({ onClose, month }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [openingBalanceK1, setOpeningBalanceK1] = useState('0.00');
   const [openingBalanceK2, setOpeningBalanceK2] = useState('0.00');
@@ -26,6 +27,7 @@ export default function ExpensesModal({ onClose, month }) {
   const [changedK1, setChangedK1] = useState(false);
   const [changedK2, setChangedK2] = useState(false);
   const [showBalances, setShowBalances] = useState(false);
+  const [startMonth, setStartMonth] = useState(null);
   const modalRef = useRef(null);
 
   useFocusTrap(modalRef, !deleteConfirm);
@@ -68,6 +70,7 @@ export default function ExpensesModal({ onClose, month }) {
           api.get('/settings')
         ]);
         setExpenses(expensesRes.data);
+        setStartMonth(settingsRes.data.start_month);
 
         const k1 = parseFloat(settingsRes.data.opening_balance_k1 || '0.00').toFixed(2);
         const k2 = parseFloat(settingsRes.data.opening_balance_k2 || '0.00').toFixed(2);
@@ -84,6 +87,31 @@ export default function ExpensesModal({ onClose, month }) {
     loadData();
   }, [month]);
 
+  const handleEdit = (expense) => {
+    setEditingId(expense.id);
+
+    setFormData({
+      date: expense.date.slice(0, 10),
+      amount: parseFloat(expense.amount).toFixed(2),
+      description: expense.description || '',
+      cash_box: expense.cash_box || 'K1',
+      category: expense.category || 'other'
+    });
+
+    setShowForm(true);
+  };
+  const handleCancel = () => {
+    setEditingId(null);
+    setShowForm(false);
+
+    setFormData({
+      date: getDefaultDate(),
+      amount: '',
+      description: '',
+      cash_box: 'K1',
+      category: 'elevator_power'
+    });
+  };
   const handleSave = async () => {
     if (!formData.date) {
       toast.error('Въведете валидна дата');
@@ -106,31 +134,38 @@ export default function ExpensesModal({ onClose, month }) {
 
     setSaving(true);
     try {
-      await api.post('/expenses', {
+      const payload = {
         date: formData.date,
         amount: num,
-        type: 'other',
         description: formData.description.trim(),
         cash_box: formData.cash_box,
-        category: formData.category,
-      });
+        category: formData.category
+      };
 
-      toast.success('Разходът е добавен');
-      setShowForm(false);
-      setFormData({
-        date: getDefaultDate(),
-        amount: '',
-        description: '',
-        cash_box: 'K1',
-        category: 'elevator_power'
-      });
+      if (editingId !== null) {
+        await api.put(`/expenses/${editingId}`, payload);
+        toast.success('Разходът е редактиран');
+      } else {
+        await api.post('/expenses', {
+          ...payload,
+          type: 'other'
+        });
+        toast.success('Разходът е добавен');
+      }
+      handleCancel();
 
       // Презареждаме
       const res = await api.get('/expenses', { params: { month } });
       setExpenses(res.data);
-    } catch {
-      toast.error('Грешка при добавяне');
-    } finally {
+    } catch (err) {
+      toast.error(
+        err.response?.data?.error ||
+        (editingId !== null
+          ? 'Грешка при редактиране'
+          : 'Грешка при добавяне')
+      );
+    }
+    finally {
       setSaving(false);
     }
   };
@@ -182,7 +217,11 @@ export default function ExpensesModal({ onClose, month }) {
         </div>
         <div className="modal-body expenses-body">
           <h2 className="expenses-title">
-            Разходи на блока –{' '}
+            {editingId !== null
+              ? 'Редактиране на разход'
+              : showForm
+                ? 'Добавяне на разход'
+                : 'Разходи на блока'} –{' '}
             <span className="expenses-month-badge">
               {monthLabel(month)}
             </span>
@@ -192,113 +231,135 @@ export default function ExpensesModal({ onClose, month }) {
               <Spinner size="small" />
             ) : (
               <>
-                {/* Бутон за показване/скриване */}
-                <div className="balances-toggle-container">
-                  <button
-                    type="button"
-                    className="toggle-balances-btn"
-                    onClick={() => setShowBalances(!showBalances)}
-                  >
-                    {showBalances ? 'Скрий салдата' : 'Покажи салдата'}
-                  </button>
-                </div>
-
-                {/* Двата блока за салдо - показват се само ако showBalances е true */}
-                {showBalances && (
+                {!showForm && (
                   <>
-                    {/* Начално салдо К1 */}
-                    <div className="balance-field">
-                      <div className="balance-inline-row">
-                        <label>Начално салдо К1 (Поддръжка) (€):</label>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={openingBalanceK1}
-                          disabled={!isEditingK1}
-                          onChange={(e) => {
-                            let val = e.target.value.replace(/[^0-9.]/g, '');
-                            const parts = val.split('.');
-                            if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
-                            if (val === '.') val = '';
-                            setOpeningBalanceK1(val);
-                            const num = parseFloat(val);
-                            if (!isNaN(num)) setChangedK1(num.toFixed(2) !== originalK1);
-                            else setChangedK1(val !== '');
-                          }}
-                          onBlur={() => saveBalance('opening_balance_k1', openingBalanceK1, originalK1, setOriginalK1, setIsEditingK1, setChangedK1, setOpeningBalanceK1)}
-                          placeholder="0.00"
-                          className={`${isEditingK1 ? 'editable-balance' : 'disabled-balance'} ${changedK1 ? 'changed-balance' : ''}`}
-                        />
-                        <label className="edit-checkbox-label">
-                          <input type="checkbox" checked={isEditingK1} onChange={(e) => setIsEditingK1(e.target.checked)} />
-                          Редактирай
-                        </label>
+                    {/* Бутон за показване/скриване */}
+                    {month === startMonth && (
+                      <div className="balances-toggle-container">
+                        <button
+                          type="button"
+                          className="toggle-balances-btn"
+                          onClick={() => setShowBalances(!showBalances)}
+                        >
+                          {showBalances ? 'Скрий салдата' : 'Покажи салдата'}
+                        </button>
                       </div>
-                    </div>
+                    )}
 
-                    {/* Начално салдо К2 */}
-                    <div className="balance-field">
-                      <div className="balance-inline-row">
-                        <label>Начално салдо К2 (€):</label>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={openingBalanceK2}
-                          disabled={!isEditingK2}
-                          onChange={(e) => {
-                            let val = e.target.value.replace(/[^0-9.]/g, '');
-                            const parts = val.split('.');
-                            if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
-                            if (val === '.') val = '';
-                            setOpeningBalanceK2(val);
-                            const num = parseFloat(val);
-                            if (!isNaN(num)) setChangedK2(num.toFixed(2) !== originalK2);
-                            else setChangedK2(val !== '');
-                          }}
-                          onBlur={() => saveBalance('opening_balance_k2', openingBalanceK2, originalK2, setOriginalK2, setIsEditingK2, setChangedK2, setOpeningBalanceK2)}
-                          placeholder="0.00"
-                          className={`${isEditingK2 ? 'editable-balance' : 'disabled-balance'} ${changedK2 ? 'changed-balance' : ''}`}
-                        />
-                        <label className="edit-checkbox-label">
-                          <input type="checkbox" checked={isEditingK2} onChange={(e) => setIsEditingK2(e.target.checked)} />
-                          Редактирай
-                        </label>
-                      </div>
-                    </div>
+                    {/* Двата блока за салдо - показват се само ако showBalances е true */}
+                    {month === startMonth && showBalances && (
+                      <>
+                        {/* Начално салдо К1 */}
+                        <div className="balance-field">
+                          <div className="balance-inline-row">
+                            <label>Начално салдо К1 (Поддръжка) (€):</label>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={openingBalanceK1}
+                              disabled={!isEditingK1}
+                              onChange={(e) => {
+                                let val = e.target.value.replace(/[^0-9.]/g, '');
+                                const parts = val.split('.');
+                                if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+                                if (val === '.') val = '';
+                                setOpeningBalanceK1(val);
+                                const num = parseFloat(val);
+                                if (!isNaN(num)) setChangedK1(num.toFixed(2) !== originalK1);
+                                else setChangedK1(val !== '');
+                              }}
+                              onBlur={() => saveBalance('opening_balance_k1', openingBalanceK1, originalK1, setOriginalK1, setIsEditingK1, setChangedK1, setOpeningBalanceK1)}
+                              placeholder="0.00"
+                              className={`${isEditingK1 ? 'editable-balance' : 'disabled-balance'} ${changedK1 ? 'changed-balance' : ''}`}
+                            />
+                            <label className="edit-checkbox-label">
+                              <input type="checkbox" checked={isEditingK1} onChange={(e) => setIsEditingK1(e.target.checked)} />
+                              Редактирай
+                            </label>
+                          </div>
+                        </div>
+
+                        {/* Начално салдо К2 */}
+                        <div className="balance-field">
+                          <div className="balance-inline-row">
+                            <label>Начално салдо К2 (€):</label>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={openingBalanceK2}
+                              disabled={!isEditingK2}
+                              onChange={(e) => {
+                                let val = e.target.value.replace(/[^0-9.]/g, '');
+                                const parts = val.split('.');
+                                if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+                                if (val === '.') val = '';
+                                setOpeningBalanceK2(val);
+                                const num = parseFloat(val);
+                                if (!isNaN(num)) setChangedK2(num.toFixed(2) !== originalK2);
+                                else setChangedK2(val !== '');
+                              }}
+                              onBlur={() => saveBalance('opening_balance_k2', openingBalanceK2, originalK2, setOriginalK2, setIsEditingK2, setChangedK2, setOpeningBalanceK2)}
+                              placeholder="0.00"
+                              className={`${isEditingK2 ? 'editable-balance' : 'disabled-balance'} ${changedK2 ? 'changed-balance' : ''}`}
+                            />
+                            <label className="edit-checkbox-label">
+                              <input type="checkbox" checked={isEditingK2} onChange={(e) => setIsEditingK2(e.target.checked)} />
+                              Редактирай
+                            </label>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {expenses.length === 0 ? (
+                      <p className="no-payments">Няма записани разходи</p>
+                    ) : (
+                      <table className="payments-table other-table expenses-table">
+                        <thead>
+                          <tr>
+                            <th>Дата</th>
+                            <th>Сума</th>
+                            <th>Каса</th>
+                            <th>Категор.</th>
+                            <th>Описание</th>
+                            <th>Редакция</th>
+                            <th>Изтрий</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {expenses.map((e) => (
+                            <tr key={e.id}>
+                              <td>{new Date(e.date).toLocaleDateString('bg-BG').replace(/\s*г\.$/, '')}</td>
+                              <td className="text-right expense-row">{parseFloat(e.amount).toFixed(2)} €</td>
+                              <td className="text-center">{e.cash_box || 'К1'}</td>
+                              <td>{bg.expenseCategories[e.category] || e.category || '—'}</td>
+                              <td>{e.description || '—'}</td>
+                              <td className="text-center">
+                                <button
+                                  className="edit-expense-btn"
+                                  onClick={() => handleEdit(e)}
+                                  title="Редактирай разхода"
+                                >
+                                  ✏️
+                                </button>
+                              </td>
+
+                              <td className="text-center">
+                                <button
+                                  className="delete-other-btn"
+                                  onClick={() => setDeleteConfirm(e.id)}
+                                  title="Изтрий разхода"
+                                >
+                                  🗑️
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
                   </>
                 )}
-
-                {expenses.length === 0 ? (
-                  <p className="no-payments">Няма записани разходи</p>
-                ) : (
-                  <table className="payments-table other-table expenses-table">
-                    <thead>
-                      <tr>
-                        <th>Дата</th>
-                        <th>Сума</th>
-                        <th>Каса</th>
-                        <th>Категор.</th>
-                        <th>Описание</th>
-                        <th>Изтрий</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {expenses.map((e) => (
-                        <tr key={e.id}>
-                          <td>{new Date(e.date).toLocaleDateString('bg-BG')}</td>
-                          <td className="text-right expense-row">{parseFloat(e.amount).toFixed(2)} €</td>
-                          <td className="text-center">{e.cash_box || 'К1'}</td>
-                          <td>{bg.expenseCategories[e.category] || e.category || '—'}</td>
-                          <td>{e.description || '—'}</td>
-                          <td className="text-center">
-                            <button className="delete-other-btn" onClick={() => setDeleteConfirm(e.id)}>🗑️</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-
                 {!showForm ? (
                   <button className="add-other-btn" onClick={() => setShowForm(true)}>
                     + Добави разход
@@ -396,7 +457,7 @@ export default function ExpensesModal({ onClose, month }) {
                       />
                     </div>
                     <div className="add-other-actions">
-                      <button className="cancel-btn" onClick={() => setShowForm(false)} disabled={saving}>
+                      <button className="cancel-btn" onClick={handleCancel} disabled={saving}>
                         Отказ
                       </button>
                       <button className="save-btn" onClick={handleSave} disabled={saving}>
@@ -410,9 +471,11 @@ export default function ExpensesModal({ onClose, month }) {
 
           </div>
 
-          <div className="modal-actions expenses-actions">
-            <button className="close-btn" onClick={onClose}>Затвори</button>
-          </div>
+          {!showForm && (
+            <div className="modal-actions expenses-actions">
+              <button className="close-btn" onClick={onClose}>Затвори</button>
+            </div>
+          )}
 
           {deleteConfirm && (
             <ConfirmModal
