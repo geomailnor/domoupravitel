@@ -23,6 +23,7 @@ export default function ManualIncomesModal({ onClose, month }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const modalRef = useRef(null);
   const dateInputRef = useRef(null);
@@ -70,12 +71,40 @@ export default function ManualIncomesModal({ onClose, month }) {
     loadData();
   }, [month]);
 
+  const handleEdit = (income) => {
+    setEditingId(income.id);
+
+    setFormData({
+      date: income.date ? income.date.slice(0, 10) : '',
+      amount: parseFloat(income.amount).toFixed(2),
+      category: income.category,
+      description: income.description || ''
+    });
+
+    setShowForm(true);
+  };
+  const handleCancel = () => {
+    setEditingId(null);
+    setShowForm(false);
+
+    setFormData({
+      date: getDefaultDate(),
+      amount: '',
+      category: 'rent',
+      description: ''
+    });
+  };
   const handleSave = async () => {
-    if (!formData.date) {
+    const originalIncome = incomes.find(inc => inc.id === editingId);
+
+    const requiresDate = editingId === null || Boolean(originalIncome?.date);
+
+    if (requiresDate && !formData.date) {
       toast.error('Въведете валидна дата');
       return;
     }
-    if (formData.date.slice(0, 7) !== month) {
+
+    if (formData.date && formData.date.slice(0, 7) !== month) {
       toast.error('Датата трябва да бъде в избрания месец');
       return;
     }
@@ -91,21 +120,24 @@ export default function ManualIncomesModal({ onClose, month }) {
 
     setSaving(true);
     try {
-      await api.post('/manual-incomes', {
-        date: formData.date,
+      const payload = {
         amount: num,
         category: formData.category,
-        description: formData.description.trim(),
-      });
+        description: formData.description.trim()
+      };
 
-      toast.success('Приходът е добавен');
-      setShowForm(false);
-      setFormData({
-        date: getDefaultDate(),
-        amount: '',
-        category: 'rent',
-        description: '',
-      });
+      if (formData.date) {
+        payload.date = formData.date;
+      }
+
+      if (editingId !== null) {
+        await api.put(`/manual-incomes/${editingId}`, payload);
+        toast.success('Приходът е редактиран');
+      } else {
+        await api.post('/manual-incomes', payload);
+        toast.success('Приходът е добавен');
+      }
+      handleCancel();
 
       // Презареждаме
       const res = await api.get('/manual-incomes', {
@@ -113,15 +145,12 @@ export default function ManualIncomesModal({ onClose, month }) {
       });
       setIncomes(res.data);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Грешка при добавяне');
-      // Изчистваме полетата при грешка
-      setFormData({
-        date: getDefaultDate(),
-        amount: '',
-        category: 'rent',
-        description: '',
-      });
-      setTimeout(() => dateInputRef.current?.focus(), 100);
+      toast.error(
+        err.response?.data?.error ||
+        (editingId !== null
+          ? 'Грешка при редактиране'
+          : 'Грешка при добавяне')
+      );
     } finally {
       setSaving(false);
     }
@@ -150,7 +179,11 @@ export default function ManualIncomesModal({ onClose, month }) {
         </div>
         <div className="modal-body manual-incomes-body">
           <h2 className="expenses-title">
-            Приходи (Наеми и други) –{' '}
+            {editingId !== null
+              ? 'Редактиране на приход'
+              : showForm
+                ? 'Добавяне на приход'
+                : 'Приходи (Наеми и други)'} –{' '}
             <span className="manual-incomes-month-badge">
               {monthLabel(month)}
             </span>
@@ -161,39 +194,60 @@ export default function ManualIncomesModal({ onClose, month }) {
               <Spinner size="small" />
             ) : (
               <>
-                {incomes.length === 0 ? (
-                  <p className="no-payments">Няма записани приходи</p>
-                ) : (
-                  <table className="manual-incomes-table">
-                    <thead>
-                      <tr>
-                        <th>Дата</th>
-                        <th>Сума</th>
-                        <th>Категория</th>
-                        <th>Описание</th>
-                        <th>Изтрий</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {incomes.map((inc) => (
-                        <tr key={inc.id}>
-                          <td>
-                            {inc.date
-                              ? new Date(`${inc.date}T00:00:00`).toLocaleDateString('bg-BG')
-                              : monthLabel(inc.month)}
-                          </td>
-                          <td className="text-right expense-row">{parseFloat(inc.amount).toFixed(2)} €</td>
-                          <td className="text-center">
-                            {inc.category === 'rent' ? 'Наем' : 'Друго'}
-                          </td>
-                          <td title={inc.description || ''}>{inc.description || '—'}</td>
-                          <td className="text-center">
-                            <button className="delete-other-btn" onClick={() => setDeleteConfirm(inc.id)}>🗑️</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                {!showForm && (
+                  <>
+                    {incomes.length === 0 ? (
+                      <p className="no-payments">Няма записани приходи</p>
+                    ) : (
+                      <table className="manual-incomes-table">
+                        <thead>
+                          <tr>
+                            <th>Дата</th>
+                            <th>Сума</th>
+                            <th>Категория</th>
+                            <th>Описание</th>
+                            <th>Редакция</th>
+                            <th>Изтрий</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {incomes.map((inc) => (
+                            <tr key={inc.id}>
+                              <td>
+                                {inc.date
+                                  ? new Date(`${inc.date}T00:00:00`).toLocaleDateString('bg-BG')
+                                  : monthLabel(inc.month)}
+                              </td>
+                              <td className="text-right expense-row">{parseFloat(inc.amount).toFixed(2)} €</td>
+                              <td className="text-center">
+                                {inc.category === 'rent' ? 'Наем' : 'Друго'}
+                              </td>
+                              <td title={inc.description || ''}>{inc.description || '—'}</td>
+                              <td className="text-center">
+                                <button
+                                  className="edit-income-btn"
+                                  onClick={() => handleEdit(inc)}
+                                  title="Редактирай прихода"
+                                >
+                                  ✏️
+                                </button>
+                              </td>
+
+                              <td className="text-center">
+                                <button
+                                  className="delete-other-btn"
+                                  onClick={() => setDeleteConfirm(inc.id)}
+                                  title="Изтрий прихода"
+                                >
+                                  🗑️
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </>
                 )}
                 {!showForm ? (
                   <button className="add-other-btn" onClick={() => setShowForm(true)}>
@@ -271,7 +325,7 @@ export default function ManualIncomesModal({ onClose, month }) {
                       />
                     </div>
                     <div className="add-other-actions">
-                      <button className="cancel-btn" onClick={() => setShowForm(false)} disabled={saving}>
+                      <button className="cancel-btn" onClick={handleCancel} disabled={saving}>
                         Отказ
                       </button>
                       <button className="save-btn" onClick={handleSave} disabled={saving}>
@@ -284,9 +338,11 @@ export default function ManualIncomesModal({ onClose, month }) {
             )}
           </div>
 
-          <div className="modal-actions manual-incomes-actions">
-            <button className="close-btn" onClick={onClose}>Затвори</button>
-          </div>
+          {!showForm && (
+            <div className="modal-actions manual-incomes-actions">
+              <button className="close-btn" onClick={onClose}>Затвори</button>
+            </div>
+          )}
 
           {deleteConfirm && (
             <ConfirmModal

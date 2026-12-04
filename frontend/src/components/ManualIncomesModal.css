@@ -9,47 +9,53 @@
   margin-bottom: 1.5rem;
 }
 
-/* Колона 1: Месец (20%) */
+/* Колона 1: Дата (20%) */
 .manual-incomes-table th:nth-child(1),
 .manual-incomes-table td:nth-child(1) {
-  width: 21%;
+  width: 20%;
   text-align: left;
 }
 
-/* Колона 2: Сума (15%) */
+/* Колона 2: Сума (13%) */
 .manual-incomes-table th:nth-child(2) {
-  width: 16%;
+  width: 13%;
   text-align: right;
-  padding: 8px 18px 8px 8px;
+  padding-right: 20px;
 }
 
 .manual-incomes-table td:nth-child(2) {
   text-align: right;
 }
 
-/* Колона 3: Категория (20%) */
+/* Колона 3: Категория (16%) */
 .manual-incomes-table th:nth-child(3),
 .manual-incomes-table td:nth-child(3) {
-  width: 20%;
+  width: 16%;
   text-align: center;
 }
 
-/* Колона 4: Описание (35%) */
+/* Колона 4: Описание (27%) */
 .manual-incomes-table th:nth-child(4),
 .manual-incomes-table td:nth-child(4) {
-  width: 31%;
+  width: 27%;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Колона 5: Изтрий (10%) */
+/* Колона 5: Редакция (13%) */
 .manual-incomes-table th:nth-child(5),
 .manual-incomes-table td:nth-child(5) {
-  width: 12%;
+  width: 13%;
   text-align: center;
+}
 
+/* Колона 6: Изтрий (11%) */
+.manual-incomes-table th:nth-child(6),
+.manual-incomes-table td:nth-child(6) {
+  width: 11%;
+  text-align: center;
 }
 
 /* Малка корекция за хедъра на таблицата */
@@ -71,18 +77,39 @@
   border-top-right-radius: 6px;
 }
 
+.manual-incomes-table tbody tr {
+  height: 53px;
+}
+
 .manual-incomes-table tbody tr:nth-child(even) {
-  background-color: #f9f9f9;
+  background-color: #f0f2f5;
 }
 
 .manual-incomes-table tbody tr:hover {
-  background-color: #f1f1f1;
+  background-color: #d6eaf8;
 }
 
 /* Клетки */
 .manual-incomes-table td {
-  padding: 0.6rem 0.75rem;
+  padding: 6px 0.75rem;
   border-bottom: 1px solid #f0f0f0;
+}
+
+.manual-incomes-table .edit-income-btn,
+.manual-incomes-table .delete-other-btn {
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.manual-incomes-table .edit-income-btn:hover,
+.manual-incomes-table .delete-other-btn:hover {
+  background: #b8daf2;
+  transform: scale(1.1);
 }
 
 .manual-incomes-body {

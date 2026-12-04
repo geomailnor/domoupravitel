@@ -11,9 +11,12 @@ async function isMonthInvalid(month) {
   // 1. Взимаме start_month от базата
   const res = await pool.query("SELECT value FROM block_params WHERE name = 'start_month'");
   const startMonth = res.rows[0]?.value;
+  if (!startMonth) {
+    throw new Error('Липсва стартов месец в настройките');
+  }
 
   // 2. Забраняваме месеци преди стартовия
-  if (startMonth && month < startMonth) {
+  if (month < startMonth) {
     return 'Не може да се добавят приходи за месец преди стартовия месец на системата.';
   }
 
@@ -106,14 +109,12 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
 
   const month = date.slice(0, 7);
 
-  // НОВО: Проверка за минал месец или твърде далечно бъдеще
-  const monthError = await isMonthInvalid(month);
-  if (monthError) {
-    return res.status(400).json({ error: monthError });
-  }
-
-  const amountNum = parseFloat(amount);
-  if (isNaN(amountNum) || amountNum <= 0) {
+  const amountNum = Number(amount);
+  if (
+    (typeof amount !== 'number' && typeof amount !== 'string') ||
+    !Number.isFinite(amountNum) ||
+    amountNum <= 0
+  ) {
     return res.status(400).json({ error: 'Невалидна сума' });
   }
 
@@ -122,7 +123,21 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
     return res.status(400).json({ error: `Невалидна категория. Позволени: ${allowedCategories.join(', ')}` });
   }
 
+  if (
+    category === 'other' &&
+    (typeof description !== 'string' || !description.trim())
+  ) {
+    return res.status(400).json({
+      error: 'Въведете описание на прихода'
+    });
+  }
+
   try {
+    // НОВО: Проверка за минал месец или твърде далечно бъдеще
+    const monthError = await isMonthInvalid(month);
+    if (monthError) {
+      return res.status(400).json({ error: monthError });
+    }
     const result = await pool.query(`
       INSERT INTO manual_incomes (month, date, amount, category, description)
       VALUES ($1, $2, $3, $4, $5)
@@ -154,7 +169,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   if (date === undefined && amount === undefined &&
     category === undefined && description === undefined) {
     return res.status(400).json({
-      error: 'Поне едно поле трябва да е подадено'
+      error: 'Нищо не сте попълнили!'
     });
   }
 
@@ -175,18 +190,16 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     }
 
     month = date.slice(0, 7);
-
-    const monthError = await isMonthInvalid(month);
-
-    if (monthError) {
-      return res.status(400).json({ error: monthError });
-    }
   }
 
   let amountNum;
   if (amount !== undefined) {
-    amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
+    amountNum = Number(amount);
+    if (
+      (typeof amount !== 'number' && typeof amount !== 'string') ||
+      !Number.isFinite(amountNum) ||
+      amountNum <= 0
+    ) {
       return res.status(400).json({ error: 'Невалидна сума' });
     }
   }
@@ -199,11 +212,36 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   }
 
   try {
-    const exists = await pool.query('SELECT id FROM manual_incomes WHERE id = $1', [id]);
+    if (date !== undefined) {
+      const monthError = await isMonthInvalid(month);
+
+      if (monthError) {
+        return res.status(400).json({ error: monthError });
+      }
+    }
+    const exists = await pool.query(
+      'SELECT id, category, description FROM manual_incomes WHERE id = $1',
+      [id]
+    );
     if (!exists.rows[0]) {
       return res.status(404).json({ error: 'Такъв приход не е намерен' });
     }
+    const current = exists.rows[0];
 
+    const finalCategory =
+      category !== undefined ? category : current.category;
+
+    const finalDescription =
+      description !== undefined ? description : current.description;
+
+    if (
+      finalCategory === 'other' &&
+      (typeof finalDescription !== 'string' || !finalDescription.trim())
+    ) {
+      return res.status(400).json({
+        error: 'Въведете описание на прихода'
+      });
+    }
     const updates = [];
     const values = [];
     let paramIndex = 1;
