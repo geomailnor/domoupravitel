@@ -147,7 +147,6 @@ export default function AdminDashboard() {
     try {
       const payload = {};
       if (field === 'residents_count') payload.residents_count = newValue;
-      if (field === 'elevator_payers_count') payload.elevator_payers_count = newValue;
       if (field === 'owner_name') payload.owner_name = newValue; // <-- Ново
       if (field === 'elevator_fee') payload.elevator_fee = newValue;
       if (field === 'elevator_power') payload.elevator_power = newValue;
@@ -392,21 +391,17 @@ export default function AdminDashboard() {
                     <td><strong>{charge.ap_number}</strong></td>
                     <td
                       title={charge.owner_name || ''}
-                      className={`owner-cell ${charge.status === 'unpaid' && !charge.is_vacant ? 'unpaid-name' : ''}`}
+                      className={`owner-cell ${charge.status === 'unpaid' ? 'unpaid-name' : ''}`}
                       onClick={() => setSelectedCharge(charge)}
                     >
-                      {charge.is_vacant ? (
-                        <em className="vacant-label">СВОБОДЕН</em>
-                      ) : (
-                        charge.owner_name || '—'
-                      )}
+                      {charge.owner_name || '—'}
                     </td>
 
                     <td className="text-center">
                       <EditableCell
                         value={charge.residents_count}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'residents_count', val)}
-                        disabled={charge.is_vacant || charge.status === 'paid'}
+                        disabled={charge.status === 'paid'}
                         align="center"
                       />
                     </td>
