@@ -203,6 +203,106 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       return res.status(404).json({ error: 'Записът не е намерен' });
     }
     const charge = chargeRes.rows[0];
+    // Проверка на подадените полета
+    const allowedFields = [
+      'residents_count',
+      'elevator_payers_count',
+      'is_vacant',
+      'owner_name',
+      'status',
+      'elevator_fee',
+      'elevator_power',
+      'general_power',
+      'fund_ro',
+      'intercom',
+      'manager_fee'
+    ];
+
+    const bodyKeys = Object.keys(req.body);
+
+    if (bodyKeys.length === 0) {
+      return res.status(400).json({
+        error: 'Нищо не сте попълнили!'
+      });
+    }
+
+    if (bodyKeys.some(field => !allowedFields.includes(field))) {
+      return res.status(400).json({
+        error: 'Подадено е недопустимо поле!'
+      });
+    }
+
+    // Името на собственика се редактира отделно
+    if (owner_name !== undefined && bodyKeys.length !== 1) {
+      return res.status(400).json({
+        error: 'Името на собственика трябва да се променя отделно!'
+      });
+    }
+    // Защита на платените задължения от редактиране
+    const protectedFields = [
+      'residents_count',
+      'elevator_payers_count',
+      'is_vacant',
+      'elevator_fee',
+      'elevator_power',
+      'general_power',
+      'fund_ro',
+      'intercom',
+      'manager_fee',
+      'total_amount'
+    ];
+
+    const hasProtectedChanges = protectedFields.some(
+      field => Object.prototype.hasOwnProperty.call(req.body, field)
+    );
+
+    if (charge.status === 'paid' && hasProtectedChanges) {
+      return res.status(409).json({
+        error: 'Не може да редактирате платено задължение!'
+      });
+    }
+    // Статусът трябва да се променя чрез самостоятелна заявка
+    if (status !== undefined && Object.keys(req.body).length !== 1) {
+      return res.status(400).json({
+        error: 'Статусът трябва да се променя отделно!'
+      });
+    }
+    // Промяна само на статуса, без преизчисляване на таксите
+    if (status !== undefined && Object.keys(req.body).length === 1) {
+      if (!['paid', 'unpaid'].includes(status)) {
+        return res.status(400).json({
+          error: 'Невалиден статус на задължението'
+        });
+      }
+
+      // Ако статусът е същият, запазваме и датата на плащане
+      if (status === charge.status) {
+        return res.json(charge);
+      }
+
+      const paidAt = status === 'paid' ? new Date() : null;
+
+      const statusRes = await pool.query(`
+    UPDATE monthly_charges
+    SET status = $1, paid_at = $2
+    WHERE id = $3
+    RETURNING *
+  `, [status, paidAt, id]);
+
+      return res.json(statusRes.rows[0]);
+    }
+    // Промяна само на името на собственика
+    if (owner_name !== undefined && Object.keys(req.body).length === 1) {
+      await pool.query(
+        'UPDATE apartments SET owner_name = $1 WHERE id = $2',
+        [owner_name, charge.ap_id]
+      );
+
+      return res.json({
+        ...charge,
+        owner_name
+      });
+    }
     // 3. Определяме новите стойности
     const newResidents = residents_count !== undefined ? parseInt(residents_count) : charge.residents_count;
 
@@ -251,8 +351,14 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
         finalFundRo = parseFloat(charge.fund_ro || 0);
       }
     } else {
-      // За нови месеци използваме изчислената стойност
-      finalGeneralPower = (general_power !== undefined) ? parseFloat(general_power) : calc.general_power;
+      // Преизчисляваме общия ток само при промяна на броя живущи
+      if (general_power !== undefined) {
+        finalGeneralPower = parseFloat(general_power);
+      } else if (residents_count !== undefined) {
+        finalGeneralPower = calc.general_power;
+      } else {
+        finalGeneralPower = parseFloat(charge.general_power || 0);
+      }
     }
     // ⭐ Преизчисляваме total_amount, като се уверяваме, че всичко е число
     const finalTotalAmount = Math.round(
@@ -272,7 +378,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
         intercom = $7,
         manager_fee = $8,
         total_amount = $9
-      WHERE id = $10
+      WHERE id = $10 AND status = 'unpaid'
       RETURNING *
     `, [
       finalResidents, finalElevatorPayers,
@@ -280,7 +386,12 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       finalFundRo, finalIntercom, finalManagerFee, finalTotalAmount,
       id
     ]);
-
+    // Проверяваме дали задължението все още позволява редакция
+    if (updateRes.rowCount === 0) {
+      return res.status(409).json({
+        error: 'Задължението вече не може да бъде редактирано!'
+      });
+    }
     // Ако сме променили is_vacant на ниво апартамент (може да не е нужно, но за сигурност)
     if (is_vacant !== undefined) {
       await pool.query('UPDATE apartments SET is_vacant = $1 WHERE id = $2', [isVacant, charge.ap_id]);
@@ -303,15 +414,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     if (owner_name !== undefined) {
       await pool.query('UPDATE apartments SET owner_name = $1 WHERE id = $2', [owner_name, charge.ap_id]);
     }
-    // Ако е подаден нов статус
-    if (status !== undefined) {
-      const paidAt = status === 'paid' ? new Date() : null;
-      await pool.query(`
-        UPDATE monthly_charges 
-        SET status = $1, paid_at = $2 
-        WHERE id = $3
-      `, [status, paidAt, id]);
-    }
+
     res.json(updateRes.rows[0]);
   } catch (error) {
     console.error('Грешка при обновяване на такса:', error);
@@ -397,8 +500,7 @@ router.get('/history/:ap_id', requireAuth, requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'Вътрешна грешка при зареждане на историята' });
   }
 });
-// POST /api/charges/recalculate-unpaid – преизчислява неплатените такси за текущия месец
-// POST /api/charges/recalculate-unpaid – преизчислява неплатените такси
+// POST /api/charges/recalculate-unpaid – преизчислява неплатените такси за подадения и следващите месеци
 router.post('/recalculate-unpaid', requireAuth, requireAdmin, async (req, res) => {
   const { rates, month } = req.body;
 
@@ -431,7 +533,7 @@ router.post('/recalculate-unpaid', requireAuth, requireAdmin, async (req, res) =
         UPDATE monthly_charges SET
           elevator_fee = $1, elevator_power = $2, general_power = $3,
           fund_ro = $4, intercom = $5, manager_fee = $6, total_amount = $7
-        WHERE id = $8
+        WHERE id = $8 AND status = 'unpaid'
       `, [elevator_fee, elevator_power, general_power, fund_ro, intercom, manager_fee, total_amount, charge.id]);
     }
 
@@ -445,8 +547,10 @@ router.post('/recalculate-unpaid', requireAuth, requireAdmin, async (req, res) =
 router.post('/bulk-mark-paid', requireAuth, requireAdmin, async (req, res) => {
   const { apartment_numbers, month } = req.body;
 
-  if (!apartment_numbers || !Array.isArray(apartment_numbers) || !month) {
-    return res.status(400).json({ error: 'Липсват apartment_numbers или month' });
+  if (!Array.isArray(apartment_numbers) || apartment_numbers.length === 0 || !month) {
+    return res.status(400).json({
+      error: 'Изберете поне един апартамент и месец!'
+    });
   }
 
   try {
@@ -467,7 +571,7 @@ router.post('/bulk-mark-paid', requireAuth, requireAdmin, async (req, res) => {
     const result = await pool.query(
       `UPDATE monthly_charges 
        SET status = 'paid', paid_at = NOW()
-       WHERE month = $1 AND ap_id IN (${updatePlaceholders}) AND status != 'paid'`,
+       WHERE month = $1 AND ap_id IN (${updatePlaceholders}) AND status = 'unpaid'`,
       [month, ...apIds]
     );
 

@@ -28,7 +28,7 @@ export default function EditableCell({
   };
 
   if (disabled) {
-    return <span className="disabled-cell-value">{value}</span>;
+    return <span className="disabled-cell-value">{value || '—'}</span>;
   }
 
   if (!isEditing) {

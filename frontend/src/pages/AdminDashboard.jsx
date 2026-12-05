@@ -406,7 +406,7 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={charge.residents_count}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'residents_count', val)}
-                        disabled={charge.is_vacant}
+                        disabled={charge.is_vacant || charge.status === 'paid'}
                         align="center"
                       />
                     </td>
@@ -415,6 +415,7 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.elevator_fee).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_fee', val)}
+                        disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
                         suggestions={[
@@ -430,6 +431,7 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.elevator_power).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_power', val)}
+                        disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
                         suggestions={[
@@ -446,6 +448,7 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.general_power).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'general_power', val)}
+                        disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
                         requireDoubleClick={true}
@@ -463,6 +466,7 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.fund_ro).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'fund_ro', val)}
+                        disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
                         suggestions={[
@@ -476,6 +480,7 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.intercom).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'intercom', val)}
+                        disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
                         suggestions={
@@ -491,6 +496,7 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.manager_fee).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
+                        disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
                         suggestions={
