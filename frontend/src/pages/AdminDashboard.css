@@ -819,6 +819,22 @@
   appearance: none;
 }
 
+/* Бутон за управление на тарифите */
+.admin-dashboard header button.rates-btn {
+  background-color: #526c80;
+}
+
+.admin-dashboard header button.rates-btn:hover {
+  background-color: #40586b;
+}
+
+/* Центриране на поздрава в горния панел */
+.admin-dashboard header>.hello-admin {
+  flex: 1;
+  text-align: center;
+  margin-left: 0;
+}
+
 @keyframes fadeInTable {
   from {
     opacity: 0;
@@ -866,6 +882,27 @@
   .action-buttons-group {
     justify-content: flex-end;
     margin-left: auto;
+  }
+
+  .admin-dashboard header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .admin-dashboard header h1 {
+    text-align: center;
+  }
+
+  .admin-dashboard header>div {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .admin-dashboard header>.hello-admin {
+    flex: none;
+    text-align: center;
+    margin-bottom: 0.5rem;
   }
 }
 
@@ -919,27 +956,6 @@
     flex-basis: 50%;
     margin-left: auto;
     margin-right: auto;
-  }
-
-  .admin-dashboard header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.5rem;
-  }
-
-  .admin-dashboard header h1 {
-    text-align: center;
-  }
-
-  .admin-dashboard header>div {
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .admin-dashboard header>div span {
-    flex-basis: 100%;
-    text-align: center;
-    margin-bottom: 0.5rem;
   }
 
   .table-title-row {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api.js';
@@ -15,6 +15,7 @@ import ExpensesModal from '../components/ExpensesModal.jsx';
 import EditableCell from '../components/EditableCell.jsx';
 import AllOtherChargesModal from '../components/AllOtherChargesModal.jsx';
 import ManualIncomesModal from '../components/ManualIncomesModal.jsx';
+import RatesModal from '../components/RatesModal.jsx';
 import './Dashboard.css';
 import './AdminDashboard.css';
 
@@ -28,22 +29,8 @@ export default function AdminDashboard() {
   const [floorFilter, setFloorFilter] = useState('');
   const [selectedCharge, setSelectedCharge] = useState(null);
   const [startMonth, setStartMonth] = useState('');
-  const [rates, setRates] = useState({
-    elevator_fee_rate: 1.10,
-    elevator_power_rate: 0.85,
-    general_power_rate: 0.65,
-    fund_ro_rate: 3.00,
-    intercom_rate: 1.00,
-    manager_fee_rate: 3.00,
-  });
-  // Цени за периода януари-април 2026
-  const oldRates = {
-    elevator_fee_rate: 1.13,
-    elevator_power_rate: 0.82,
-    general_power_rate: 0.67,
-    fund_ro_rate: 1.53,
-    manager_fee_rate: 0.51,
-  };
+  const [rates, setRates] = useState(null);
+
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date();
     const year = now.getFullYear();
@@ -55,6 +42,7 @@ export default function AdminDashboard() {
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showRatesModal, setShowRatesModal] = useState(false);
   // const todayMonth = new Date().toISOString().slice(0, 7);
   // const isPastMonth = currentMonth < todayMonth;
   // const isBeforeStartMonth = startMonth ? currentMonth < startMonth : false;
@@ -66,71 +54,99 @@ export default function AdminDashboard() {
     () => localStorage.getItem('domoupravitel_needs_question') === 'true'
   );
 
-  // Зареждане на таксите за текущия месец
-  useEffect(() => {
-    const loadCharges = async () => {
-      try {
-        setLoading(true);
-        // 1. Вземаме таксите
-        const chargesRes = await api.get(`/charges?month=${currentMonth}`);
+  // Зареждане на начисленията, настройките и тарифите
+  const loadDashboardData = useCallback(async (isActive = () => true) => {
+    try {
+      setLoading(true);
+      setRates(null);
 
-        // 2. Вземаме апартаментите (за да намерим ID-то по номер)
-        const apartmentsRes = await api.get('/apartments');
+      const [chargesRes, apartmentsRes, settingsRes] =
+        await Promise.all([
+          api.get(`/charges?month=${currentMonth}`),
+          api.get('/apartments'),
+          api.get('/settings', {
+            params: { month: currentMonth }
+          })
+        ]);
 
-        // 3. Свързваме ги: за всяка такса добавяме ap_id
-        const apartmentsMap = {};
-        apartmentsRes.data.forEach(apt => {
-          apartmentsMap[apt.number] = apt.id;
-        });
+      if (!isActive()) return;
 
-        const chargesWithApId = chargesRes.data.map(charge => ({
-          ...charge,
-          ap_id: apartmentsMap[charge.ap_number] || null
-        }));
+      // Свързваме начисленията с ID на апартаментите
+      const apartmentsMap = {};
 
-        setCharges(chargesWithApId);
-      } catch (err) {
-        const message = err.response?.data?.error || 'Грешка при зареждане';
-        toast.error(message);
-      } finally {
+      apartmentsRes.data.forEach(apt => {
+        apartmentsMap[apt.number] = apt.id;
+      });
+
+      const chargesWithApId = chargesRes.data.map(charge => ({
+        ...charge,
+        ap_id: apartmentsMap[charge.ap_number] || null
+      }));
+
+      setCharges(chargesWithApId);
+      setStartMonth(settingsRes.data.start_month || '');
+      setRates(settingsRes.data);
+
+    } catch (err) {
+      if (!isActive()) return;
+      throw err;
+
+    } finally {
+      if (isActive()) {
         setLoading(false);
       }
-    };
-
-    loadCharges();
+    }
   }, [currentMonth]);
+
+  // Зареждане при отваряне и смяна на месеца
+  useEffect(() => {
+    let active = true;
+
+    const timer = setTimeout(() => {
+      loadDashboardData(() => active).catch(err => {
+        if (!active) return;
+
+        toast.error(
+          err.response?.data?.error || 'Грешка при зареждане'
+        );
+      });
+    }, 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [loadDashboardData]);
+
+  // Зареждане на неплатените допълнителни такси
   useEffect(() => {
     const loadUnpaidOthers = async () => {
       try {
         const res = await api.get('/payments/other-unpaid');
         setUnpaidOthers(res.data);
       } catch {
-        // игнорираме грешката, за да не пречи
+        // Игнорираме грешката, за да не пречи
       }
     };
-    loadUnpaidOthers();
-  }, [currentMonth]); // или без зависимост, ако искаш да се зарежда веднъж
-  // Зареждане на start_month
-  useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const response = await api.get('/settings');
-        setStartMonth(response.data.start_month || '');
-        setRates({
-          elevator_fee_rate: Number(response.data.elevator_fee_rate ?? 1.10),
-          elevator_power_rate: Number(response.data.elevator_power_rate ?? 0.85),
-          general_power_rate: Number(response.data.general_power_rate ?? 0.65),
-          fund_ro_rate: Number(response.data.fund_ro_rate ?? 3.00),
-          intercom_rate: Number(response.data.intercom_rate ?? 1.00),
-          manager_fee_rate: Number(response.data.manager_fee_rate ?? 3.00),
-        });
-      } catch {
-        console.error('Грешка при зареждане на настройки');
-      }
-    };
-    loadSettings();
-  }, []);
 
+    loadUnpaidOthers();
+  }, [currentMonth]);
+  // Генериране на предложения според тарифите за избрания месец
+  const getRateSuggestions = (field, multipliers = [1]) => {
+    if (!rates || rates[field] == null) {
+      return [];
+    }
+
+    const rate = Number(rates[field]);
+
+    if (!Number.isFinite(rate)) {
+      return [];
+    }
+
+    return [...new Set(
+      multipliers.map(n => (rate * n).toFixed(2))
+    )];
+  };
   const handleLogout = () => {
     logout();
     toast.success('Излязохте успешно');
@@ -209,8 +225,16 @@ export default function AdminDashboard() {
     <div className="dashboard admin-dashboard">
       <header>
         <h1>Панел на домоуправителя</h1>
+        <span className="hello-admin">Здравей, {user?.username}!</span>
         <div>
-          <span className='hello-admin'>Здравей, {user?.username}!</span>
+          <button
+            type="button"
+            className="help-btn rates-btn"
+            onClick={() => setShowRatesModal(true)}
+            title="Промяна на таксите и история"
+          >
+            Тарифи
+          </button>
           <button className="help-btn" onClick={() => setShowHelp(true)} title="Помощ">
             Помощ
           </button>
@@ -400,6 +424,8 @@ export default function AdminDashboard() {
                     <td className="text-center">
                       <EditableCell
                         value={charge.residents_count}
+                        isNumeric={true}
+                        integerOnly={true}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'residents_count', val)}
                         disabled={charge.status === 'paid'}
                         align="center"
@@ -413,12 +439,7 @@ export default function AdminDashboard() {
                         disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
-                        suggestions={[
-                          (currentMonth < '2026-05' ? oldRates.elevator_fee_rate : rates.elevator_fee_rate).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.elevator_fee_rate : rates.elevator_fee_rate) * 2).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.elevator_fee_rate : rates.elevator_fee_rate) * 3).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.elevator_fee_rate : rates.elevator_fee_rate) * 4).toFixed(2)
-                        ]}
+                        suggestions={getRateSuggestions('elevator_fee_rate', [1, 2, 3, 4])}
                       />
                     </td>
 
@@ -429,12 +450,7 @@ export default function AdminDashboard() {
                         disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
-                        suggestions={[
-                          (currentMonth < '2026-05' ? oldRates.elevator_power_rate : rates.elevator_power_rate).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.elevator_power_rate : rates.elevator_power_rate) * 2).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.elevator_power_rate : rates.elevator_power_rate) * 3).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.elevator_power_rate : rates.elevator_power_rate) * 4).toFixed(2)
-                        ]}
+                        suggestions={getRateSuggestions('elevator_power_rate', [1, 2, 3, 4])}
                       />
                     </td>
 
@@ -447,12 +463,7 @@ export default function AdminDashboard() {
                         isNumeric={true}
                         align="right"
                         requireDoubleClick={true}
-                        suggestions={[
-                          (currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate) * 2).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate) * 3).toFixed(2),
-                          ((currentMonth < '2026-05' ? oldRates.general_power_rate : rates.general_power_rate) * 4).toFixed(2)
-                        ]}
+                        suggestions={getRateSuggestions('general_power_rate', [1, 2, 3, 4])}
                       />
                     </td>
 
@@ -464,9 +475,7 @@ export default function AdminDashboard() {
                         disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
-                        suggestions={[
-                          (currentMonth < '2026-05' ? oldRates.fund_ro_rate : rates.fund_ro_rate).toFixed(2)
-                        ]}
+                        suggestions={getRateSuggestions('fund_ro_rate')}
                       />
                     </td>
 
@@ -478,11 +487,7 @@ export default function AdminDashboard() {
                         disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
-                        suggestions={
-                          currentMonth < '2026-05'
-                            ? ['0.00']
-                            : ['0.00', Number(rates.intercom_rate).toFixed(2)]
-                        }
+                        suggestions={getRateSuggestions('intercom_rate', [0, 1])}
                       />
                     </td>
 
@@ -494,13 +499,12 @@ export default function AdminDashboard() {
                         disabled={charge.status === 'paid'}
                         isNumeric={true}
                         align="right"
-                        suggestions={
-                          currentMonth < '2026-05'
-                            ? [0, 1, 2, 3, 4].map(n =>
-                              (oldRates.manager_fee_rate * n).toFixed(2)
-                            )
-                            : ['0.00', Number(rates.manager_fee_rate).toFixed(2)]
-                        }
+                        suggestions={getRateSuggestions(
+                          'manager_fee_rate',
+                          rates?.manager_fee_per_person
+                            ? [0, 1, 2, 3, 4]
+                            : [0, 1]
+                        )}
                       />
                     </td>
 
@@ -630,6 +634,12 @@ export default function AdminDashboard() {
         )}
         {showManualIncomes && (
           <ManualIncomesModal month={currentMonth} onClose={() => setShowManualIncomes(false)} />
+        )}
+        {showRatesModal && (
+          <RatesModal
+            onClose={() => setShowRatesModal(false)}
+            onSaved={() => loadDashboardData()}
+          />
         )}
       </main>
     </div>

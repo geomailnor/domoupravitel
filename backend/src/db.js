@@ -12,15 +12,24 @@ const { Pool } = pg;
 (бавно), pool-ът държи няколко готови връзки и ги преизползва.
 */
 
+const databaseUrl = new URL(process.env.DATABASE_URL);
+
+const isLocalDatabase = ['localhost', '127.0.0.1']
+  .includes(databaseUrl.hostname);
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
-}); //Създаваме pool с твоя connection string. ssl: { rejectUnauthorized: false } е задължително за Neon
+  ssl: isLocalDatabase ? false : { rejectUnauthorized: false }
+});
 
-// Лог при първо свързване
+// Лог при създаване на нова връзка в пула
 pool.on('connect', () => {
   if (process.env.NODE_ENV !== 'production') {
-    console.log('✅ Свързан към базата');
+    console.log(
+      isLocalDatabase
+        ? '✅ Свързан към ЛОКАЛНАТА тестова база'
+        : '✅ Свързан към ОТДАЛЕЧЕНА база'
+    );
   }
 });
 // Лог при грешка

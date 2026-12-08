@@ -2,168 +2,194 @@
 import express from 'express';
 import pool from '../db.js';
 import { requireAuth, requireAdmin } from '../jwt.js';
+import { getRatesForMonth } from '../utils/rates.js';
+import { calculateCharges, round2 } from '../utils/calculateCharges.js';
+import { isValidAmount, isValidResidentsCount } from '../utils/validation.js';
 
 const router = express.Router();
-
-// Помощна функция за закръгляне до 2 знака
-const round2 = (num) => Math.round(num * 100) / 100;
-
-// Помощна функция за изчисляване на сумите за един апартамент
-function calculateCharges(ap, rates, residentsCount, elevatorPayersCount) {
-  // Ако е свободен (0 живущи), асансьорният ток и общият ток са 0.
-  if (residentsCount === 0) {
-    const elevatorFee = (ap.floor >= 3) ? rates.elevator_fee_rate : 0;
-    return {
-      elevator_fee: elevatorFee,
-      elevator_power: 0,
-      general_power: 0,
-      fund_ro: rates.fund_ro_rate,
-      intercom: rates.intercom_rate,
-      manager_fee: rates.manager_fee_rate,
-      total_amount: round2(elevatorFee + rates.fund_ro_rate + rates.intercom_rate + rates.manager_fee_rate)
-    };
-  }
-
-  // Изчисляване за апартаменти с живущи
-  const elevator_fee = round2(elevatorPayersCount * rates.elevator_fee_rate);
-  const elevator_power = round2(elevatorPayersCount * rates.elevator_power_rate);
-  const general_power = round2(residentsCount * rates.general_power_rate);
-  const fund_ro = rates.fund_ro_rate;
-  const intercom = rates.intercom_rate;
-  const manager_fee = rates.manager_fee_rate;
-
-  return {
-    elevator_fee,
-    elevator_power,
-    general_power,
-    fund_ro,
-    intercom,
-    manager_fee,
-    total_amount: round2(elevator_fee + elevator_power + general_power + fund_ro + intercom + manager_fee)
-  };
-}
 
 // GET /api/charges?month=YYYY-MM
 router.get('/', requireAuth, requireAdmin, async (req, res) => {
   const { month } = req.query;
 
-  if (!month || !/^\d{4}-\d{2}$/.test(month)) {
-    return res.status(400).json({ error: 'Невалиден месец. Формат: YYYY-MM' });
-  }
-  // Проверка дали месецът е преди start_month
-  const startRes = await pool.query('SELECT value FROM block_params WHERE name = $1', ['start_month']);
-  const startMonth = startRes.rows[0]?.value;
-
-  if (startMonth && month < startMonth) {
-    return res.json([]); // Връщаме празен масив, без да генерираме
+  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).json({
+      error: 'Невалиден месец. Формат: YYYY-MM'
+    });
   }
 
-  // НОВО: Проверка дали месецът е повече от 3 месеца напред
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-  let maxYear = currentYear;
-  let maxMonth = currentMonth + 3;
-  if (maxMonth > 12) {
-    maxMonth -= 12;
-    maxYear += 1;
-  }
-  const maxMonthStr = `${maxYear}-${String(maxMonth).padStart(2, '0')}`;
-
-  if (month > maxMonthStr) {
-    return res.json([]); // Не генерираме такси за твърде далечно бъдеще
-  }
+  let client;
 
   try {
-    // 1. Вземаме текущите настройки (цени)
-    const paramsRes = await pool.query('SELECT name, value FROM block_params WHERE name LIKE \'%_rate\'');
-    const rates = {};
-    paramsRes.rows.forEach(row => {
-      rates[row.name] = parseFloat(row.value);
-    });
+    client = await pool.connect();
 
-    // Ако някои липсват, слагаме default (за сигурност)
-    const defaultRates = {
-      elevator_fee_rate: 1.10, elevator_power_rate: 0.85, general_power_rate: 0.65,
-      fund_ro_rate: 3.00, intercom_rate: 1.00, manager_fee_rate: 3.00
-    };
-    Object.assign(rates, { ...defaultRates, ...rates });
-    // 2. Проверяваме дали има записи за този месец
-    const checkRes = await pool.query('SELECT COUNT(*) FROM monthly_charges WHERE month = $1', [month]);
+    // Проверка дали месецът е преди start_month
+    const startRes = await client.query(
+      'SELECT value FROM block_params WHERE name = $1',
+      ['start_month']
+    );
+
+    const startMonth = startRes.rows[0]?.value;
+
+    if (startMonth && month < startMonth) {
+      return res.json([]);
+    }
+
+    // Определяме текущия месец според часовата зона в България
+    const currentMonth = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Europe/Sofia',
+      year: 'numeric',
+      month: '2-digit'
+    }).format(new Date());
+
+    const [year, monthNumber] = currentMonth.split('-').map(Number);
+
+    const maxDate = new Date(Date.UTC(year, monthNumber - 1 + 3, 1));
+    const maxMonthStr = maxDate.toISOString().slice(0, 7);
+
+    if (month > maxMonthStr) {
+      return res.json([]);
+    }
+
+    // Стартираме транзакцията
+    await client.query('BEGIN');
+
+    // Заключваме таблиците в същия ред като POST /api/rates
+    await client.query(`
+      LOCK TABLE monthly_rates
+      IN SHARE MODE
+    `);
+
+    await client.query(`
+      LOCK TABLE monthly_charges
+      IN SHARE ROW EXCLUSIVE MODE
+    `);
+
+    // Проверяваме дали вече има записи за месеца
+    const checkRes = await client.query(
+      'SELECT COUNT(*) FROM monthly_charges WHERE month = $1',
+      [month]
+    );
 
     if (parseInt(checkRes.rows[0].count) === 0) {
-      // Ако няма, генерираме за всички апартаменти
-      // Вземаме последния съществуващ месец (преди текущия)
-      const prevMonthRes = await pool.query(
-        'SELECT MAX(month) as prev_month FROM monthly_charges WHERE month < $1',
+
+      // Вземаме тарифите в рамките на същата транзакция
+      const rates = await getRatesForMonth(month, client);
+
+      // Вземаме последния съществуващ предходен месец
+      const prevMonthRes = await client.query(
+        'SELECT MAX(month) AS prev_month FROM monthly_charges WHERE month < $1',
         [month]
       );
+
       const prevMonth = prevMonthRes.rows[0]?.prev_month;
 
-      const apsRes = await pool.query('SELECT * FROM apartments ORDER BY number');
+      const apsRes = await client.query(
+        'SELECT * FROM apartments ORDER BY number'
+      );
 
-      let prevChargesMap = {};
+      const prevChargesMap = {};
+
       if (prevMonth) {
-        const prevChargesRes = await pool.query(
+        const prevChargesRes = await client.query(
           'SELECT ap_id, residents_count FROM monthly_charges WHERE month = $1',
           [prevMonth]
         );
+
         prevChargesRes.rows.forEach(row => {
           prevChargesMap[row.ap_id] = {
             residents: row.residents_count
           };
         });
       }
+      // Генерираме задълженията последователно
+      // в рамките на една транзакция
+      for (const ap of apsRes.rows) {
 
-      const insertPromises = apsRes.rows.map(ap => {
         let residentsCount = ap.residents;
 
-        // Ако има предишен месец, взимаме броя живущи от него
         if (prevMonth && prevChargesMap[ap.id]) {
           residentsCount = prevChargesMap[ap.id].residents;
         }
 
-        // Определяме стандартния брой плащащи асансьор
         const elevatorPayers = ap.default_pays_elevator
           ? residentsCount
           : 0;
 
-        const calc = calculateCharges(ap, rates, residentsCount, elevatorPayers);
+        const calc = calculateCharges(
+          ap,
+          rates,
+          residentsCount,
+          elevatorPayers
+        );
 
-        return pool.query(`
+        await client.query(`
           INSERT INTO monthly_charges (
             ap_id, month, residents_count,
             elevator_fee, elevator_power, general_power,
             fund_ro, intercom, manager_fee, total_amount, status
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'unpaid')
+          ) VALUES (
+            $1, $2, $3, $4, $5, $6,
+            $7, $8, $9, $10, 'unpaid'
+          )
         `, [
-          ap.id, month, residentsCount,
-          calc.elevator_fee, calc.elevator_power, calc.general_power,
-          calc.fund_ro, calc.intercom, calc.manager_fee, calc.total_amount
+          ap.id,
+          month,
+          residentsCount,
+          calc.elevator_fee,
+          calc.elevator_power,
+          calc.general_power,
+          calc.fund_ro,
+          calc.intercom,
+          calc.manager_fee,
+          calc.total_amount
         ]);
-      });
-
-      await Promise.all(insertPromises);
+      }
     }
 
-    // 3. Връщаме данните за месеца (свързани с апартаментите)
-    const result = await pool.query(`
-      SELECT 
-        m.id as charge_id, m.ap_id, m.month, m.residents_count,
-        m.elevator_fee::float, m.elevator_power::float, m.general_power::float,
-        m.fund_ro::float, m.intercom::float, m.manager_fee::float, m.total_amount::float, 
+    // Връщаме данните за месеца
+    const result = await client.query(`
+      SELECT
+        m.id AS charge_id, m.ap_id, m.month, m.residents_count,
+        m.elevator_fee::float,
+        m.elevator_power::float,
+        m.general_power::float,
+        m.fund_ro::float,
+        m.intercom::float,
+        m.manager_fee::float,
+        m.total_amount::float,
         m.status, m.paid_at,
-        a.number as ap_number, a.floor, a.owner_name, a.phone, a.notes
+        a.number AS ap_number,
+        a.floor, a.owner_name, a.phone, a.notes
       FROM monthly_charges m
       JOIN apartments a ON m.ap_id = a.id
       WHERE m.month = $1
       ORDER BY a.number
     `, [month]);
 
+    // Потвърждаваме транзакцията
+    await client.query('COMMIT');
+
     res.json(result.rows);
+
   } catch (error) {
+
+    if (client) {
+      await client.query('ROLLBACK').catch(rollbackError => {
+        console.error('Грешка при ROLLBACK:', rollbackError);
+      });
+    }
+
     console.error('Грешка при зареждане на такси:', error);
-    res.status(500).json({ error: 'Вътрешна грешка при зареждане на таксите' });
+
+    res.status(500).json({
+      error: 'Вътрешна грешка при зареждане на таксите'
+    });
+
+  } finally {
+    if (client) {
+      client.release();
+    }
   }
 });
 
@@ -171,22 +197,27 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
 router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   const { id } = req.params;
   const { residents_count, owner_name, status, elevator_fee, elevator_power, fund_ro, intercom, manager_fee, general_power } = req.body;
-  try {
-    // 1. Вземаме текущите цени
-    const paramsRes = await pool.query('SELECT name, value FROM block_params WHERE name LIKE \'%_rate\'');
-    const rates = {};
-    paramsRes.rows.forEach(row => {
-      rates[row.name] = parseFloat(row.value);
-    });
+  let client;
+  let transactionFinished = false;
 
-    const defaultRates = {
-      elevator_fee_rate: 1.10, elevator_power_rate: 0.85, general_power_rate: 0.65,
-      fund_ro_rate: 3.00, intercom_rate: 1.00, manager_fee_rate: 3.00
-    };
-    Object.assign(rates, { ...defaultRates, ...rates });
+  try {
+    client = await pool.connect();
+
+    await client.query('BEGIN');
+
+    // Заключваме таблиците в същия ред като GET и POST /api/rates
+    await client.query(`
+      LOCK TABLE monthly_rates
+      IN SHARE MODE
+    `);
+
+    await client.query(`
+      LOCK TABLE monthly_charges
+      IN SHARE ROW EXCLUSIVE MODE
+    `);
 
     // 2. Вземаме данните за апартамента и текущия запис
-    const chargeRes = await pool.query(`
+    const chargeRes = await client.query(`
       SELECT m.*, a.default_pays_elevator, a.floor
       FROM monthly_charges m
       JOIN apartments a ON m.ap_id = a.id
@@ -267,32 +298,75 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
 
       // Ако статусът е същият, запазваме и датата на плащане
       if (status === charge.status) {
+        await client.query('COMMIT');
+        transactionFinished = true;
+
         return res.json(charge);
       }
 
       const paidAt = status === 'paid' ? new Date() : null;
 
-      const statusRes = await pool.query(`
+      const statusRes = await client.query(`
     UPDATE monthly_charges
     SET status = $1, paid_at = $2
     WHERE id = $3
     RETURNING *
   `, [status, paidAt, id]);
 
+      await client.query('COMMIT');
+      transactionFinished = true;
+
       return res.json(statusRes.rows[0]);
     }
     // Промяна само на името на собственика
     if (owner_name !== undefined && Object.keys(req.body).length === 1) {
-      await pool.query(
+      await client.query(
         'UPDATE apartments SET owner_name = $1 WHERE id = $2',
         [owner_name, charge.ap_id]
       );
+
+      await client.query('COMMIT');
+      transactionFinished = true;
 
       return res.json({
         ...charge,
         owner_name
       });
     }
+
+    // Валидация на броя живущи
+    if (
+      residents_count !== undefined &&
+      !isValidResidentsCount(residents_count)
+    ) {
+      return res.status(400).json({
+        error: 'Броят на живущите трябва да бъде цяло неотрицателно число!'
+      });
+    }
+
+    // Валидация на подадените суми
+    const amountFields = [
+      'elevator_fee',
+      'elevator_power',
+      'general_power',
+      'fund_ro',
+      'intercom',
+      'manager_fee'
+    ];
+
+    for (const field of amountFields) {
+      if (
+        req.body[field] !== undefined &&
+        !isValidAmount(req.body[field])
+      ) {
+        return res.status(400).json({
+          error: 'Невалидна сума! Въведете неотрицателно число с до два десетични знака.'
+        });
+      }
+    }
+    // Вземаме тарифите, валидни за редактирания месец
+    const rates = await getRatesForMonth(charge.month, client);
+
     // 3. Определяме броя живущи за избрания месец
     const finalResidents = residents_count !== undefined
       ? parseInt(residents_count)
@@ -341,9 +415,28 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       (finalElevatorFee + finalElevatorPower + finalGeneralPower + finalFundRo + finalIntercom + finalManagerFee) * 100
     ) / 100;
 
+    // Последна проверка на изчислените суми преди запис
+    const finalAmounts = [
+      finalElevatorFee,
+      finalElevatorPower,
+      finalGeneralPower,
+      finalFundRo,
+      finalIntercom,
+      finalManagerFee,
+      finalTotalAmount
+    ];
 
+    if (finalAmounts.some(amount =>
+      !Number.isFinite(amount) ||
+      amount < 0 ||
+      amount > 99999999.99
+    )) {
+      return res.status(400).json({
+        error: 'Установена е невалидна стойност в начисленията!'
+      });
+    }
     // 5. Обновяваме записа
-    const updateRes = await pool.query(`
+    const updateRes = await client.query(`
   UPDATE monthly_charges SET
     residents_count = $1,
     elevator_fee = $2,
@@ -355,7 +448,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     total_amount = $8
   WHERE id = $9 AND status = 'unpaid'
   RETURNING *
-`, [
+  `, [
       finalResidents,
       finalElevatorFee, finalElevatorPower, finalGeneralPower,
       finalFundRo, finalIntercom, finalManagerFee, finalTotalAmount,
@@ -377,20 +470,48 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
 
     // Обновяваме основния брой живущи само за текущия месец
     if (residents_count !== undefined && charge.month === currentMonth) {
-      await pool.query(
+      await client.query(
         'UPDATE apartments SET residents = $1 WHERE id = $2',
         [finalResidents, charge.ap_id]
       );
     }
     // Ако е подадено ново име, обновяваме и apartments таблицата
     if (owner_name !== undefined) {
-      await pool.query('UPDATE apartments SET owner_name = $1 WHERE id = $2', [owner_name, charge.ap_id]);
+      await client.query('UPDATE apartments SET owner_name = $1 WHERE id = $2', [owner_name, charge.ap_id]);
     }
+
+    await client.query('COMMIT');
+    transactionFinished = true;
 
     res.json(updateRes.rows[0]);
   } catch (error) {
+
     console.error('Грешка при обновяване на такса:', error);
-    res.status(500).json({ error: 'Вътрешна грешка при обновяване' });
+
+    res.status(500).json({
+      error: 'Вътрешна грешка при обновяване'
+    });
+
+  } finally {
+
+    if (client) {
+
+      try {
+        if (!transactionFinished) {
+          await client.query('ROLLBACK');
+        }
+      } catch (rollbackError) {
+        console.error('Грешка при ROLLBACK:', rollbackError);
+        client.release(rollbackError);
+        client = null;
+      } finally {
+        if (client) {
+          client.release();
+        }
+      }
+
+    }
+
   }
 });
 // GET /api/charges/history/me – история за текущия логнат живущ
@@ -470,58 +591,6 @@ router.get('/history/:ap_id', requireAuth, requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Грешка при зареждане на историята:', error);
     res.status(500).json({ error: 'Вътрешна грешка при зареждане на историята' });
-  }
-});
-// POST /api/charges/recalculate-unpaid – преизчислява неплатените такси за подадения и следващите месеци
-router.post('/recalculate-unpaid', requireAuth, requireAdmin, async (req, res) => {
-  const { rates, month } = req.body;
-
-  if (!rates || !month) {
-    return res.status(400).json({ error: 'Липсват rates или month' });
-  }
-
-  try {
-    const unpaidRes = await pool.query(`
-      SELECT m.id, m.ap_id, m.residents_count,
-            a.floor, a.default_pays_elevator
-      FROM monthly_charges m
-      JOIN apartments a ON m.ap_id = a.id
-      WHERE m.month >= $1 AND m.status = 'unpaid'
-    `, [month]);
-
-    // Преизчисляваме всяка неплатена такса
-    for (const charge of unpaidRes.rows) {
-      const elevatorPayers = charge.default_pays_elevator
-        ? charge.residents_count
-        : 0;
-
-      const {
-        elevator_fee,
-        elevator_power,
-        general_power,
-        fund_ro,
-        intercom,
-        manager_fee,
-        total_amount
-      } = calculateCharges(
-        charge,
-        rates,
-        charge.residents_count,
-        elevatorPayers
-      );
-
-      await pool.query(`
-        UPDATE monthly_charges SET
-          elevator_fee = $1, elevator_power = $2, general_power = $3,
-          fund_ro = $4, intercom = $5, manager_fee = $6, total_amount = $7
-        WHERE id = $8 AND status = 'unpaid'
-      `, [elevator_fee, elevator_power, general_power, fund_ro, intercom, manager_fee, total_amount, charge.id]);
-    }
-
-    res.json({ message: `Преизчислени ${unpaidRes.rowCount} неплатени такси.` });
-  } catch (error) {
-    console.error('Грешка при преизчисляване:', error);
-    res.status(500).json({ error: 'Грешка при преизчисляване' });
   }
 });
 // POST /api/charges/bulk-mark-paid – маркира много такси като платени

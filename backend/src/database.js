@@ -96,7 +96,6 @@ async function createTables() {
     `);
 
     // 7. manual_incomes (НОВА ТАБЛИЦА)
-    // 7. manual_incomes
     await pool.query(`
   CREATE TABLE IF NOT EXISTS manual_incomes (
     id SERIAL PRIMARY KEY,
@@ -108,7 +107,23 @@ async function createTables() {
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
   );
 `);
-
+    // 8. monthly_rates (история на тарифите)
+    await pool.query(`
+  CREATE TABLE IF NOT EXISTS monthly_rates (
+    id                   SERIAL PRIMARY KEY,
+    effective_month      CHAR(7) UNIQUE NOT NULL
+                         CHECK (effective_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    elevator_fee_rate    NUMERIC(10,2) NOT NULL CHECK (elevator_fee_rate >= 0),
+    elevator_power_rate  NUMERIC(10,2) NOT NULL CHECK (elevator_power_rate >= 0),
+    general_power_rate   NUMERIC(10,2) NOT NULL CHECK (general_power_rate >= 0),
+    fund_ro_rate         NUMERIC(10,2) NOT NULL CHECK (fund_ro_rate >= 0),
+    intercom_rate        NUMERIC(10,2) NOT NULL CHECK (intercom_rate >= 0),
+    manager_fee_rate     NUMERIC(10,2) NOT NULL CHECK (manager_fee_rate >= 0),
+    manager_fee_per_person BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at           TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+`);
     // Индекси
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_payments_apartment ON payments(ap_id);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_payments_month ON payments(month);`);

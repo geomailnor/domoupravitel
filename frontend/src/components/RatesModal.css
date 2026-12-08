@@ -1,0 +1,293 @@
+/* === ОСНОВЕН ПРОЗОРЕЦ === */
+
+.rates-modal {
+  max-width: 700px;
+  min-width: 600px;
+  height: 90vh;
+  max-height: 90vh;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  animation: fadeIn 0.4s ease-out;
+}
+
+.rates-modal .modal-body {
+  padding-bottom: 1.5rem;
+}
+
+.rates-modal .modal-close {
+  background: #f0f2f5;
+}
+
+.rates-modal .modal-close:hover {
+  background: #e74c3c;
+  color: white;
+}
+
+/* === ТАБОВЕ === */
+
+.rates-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 2px solid #e0e6ed;
+  margin-bottom: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.rates-tabs button {
+  flex: 1;
+  padding: 0.6rem 0.75rem;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #7f8c8d;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: -2px;
+}
+
+.rates-tabs button:hover {
+  color: #2c3e50;
+  background: #eef1f4;
+}
+
+.rates-tabs button.active {
+  color: #2980b9;
+  border-bottom-color: #2980b9;
+  font-weight: 600;
+}
+
+/* === НАЧАЛЕН МЕСЕЦ === */
+
+.rates-effective-month {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0;
+  color: #2c3e50;
+}
+
+.rates-effective-month strong {
+  color: #2980b9;
+}
+
+/* === ТАБЛИЦА С ТАРИФИТЕ === */
+
+.rates-edit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.rates-edit-table th,
+.rates-edit-table td {
+  padding: 8px 15px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.rates-edit-table th {
+  background: #34495e;
+  color: white;
+  font-weight: 600;
+}
+
+.rates-edit-table thead th:first-child {
+  border-top-left-radius: 6px;
+}
+
+.rates-edit-table thead th:last-child {
+  border-top-right-radius: 6px;
+}
+
+.rates-edit-table th:first-child,
+.rates-edit-table td:first-child {
+  width: 44%;
+  text-align: left;
+}
+
+.rates-edit-table th:not(:first-child),
+.rates-edit-table td:not(:first-child) {
+  width: 28%;
+  text-align: center;
+}
+
+.rates-edit-table tbody tr:nth-child(even) {
+  background: #f8f9fa;
+}
+
+.rates-edit-table tbody tr:hover {
+  background: #e7f0f9;
+}
+
+.rates-edit-table input {
+  width: 100px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d0d0d0;
+  border-radius: 5px;
+  text-align: right;
+  font-size: 1rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.rates-edit-table input:focus {
+  outline: none;
+  border-color: #2980b9;
+  box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.1);
+}
+
+/* === ПРЕДУПРЕЖДЕНИЕ === */
+
+.rates-warning {
+  margin-top: 1.25rem;
+  padding: 0.6rem 0.75rem;
+  background: #fff9e6;
+  border-left: 3px solid #f39c12;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  color: #7d6608;
+  line-height: 1.5;
+}
+
+.rates-warning p {
+  margin: 5px 0 0;
+}
+
+/* === БУТОНИ === */
+
+.rates-modal .modal-actions {
+  margin-top: 1.25rem;
+}
+
+.rates-modal .save-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* === ИСТОРИЯ НА ТАРИФИТЕ === */
+
+.rates-history {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.rates-history-period,
+.rates-edit-table-wrapper {
+  border: 1px solid #e0e6ed;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.rates-period-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  box-sizing: border-box;
+  background: #f0f4f8;
+  color: #2c3e50;
+}
+
+.rates-period-status {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.rates-period-status.current {
+  color: #27834e;
+}
+
+.rates-period-status.future {
+  color: #2980b9;
+}
+
+.rates-period-status.previous {
+  color: #7f8c8d;
+}
+
+.rates-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.rates-history-table th {
+  background: #34495e;
+  color: white;
+  font-weight: 600;
+}
+
+.rates-history-table thead th:first-child {
+  border-top-left-radius: 6px;
+}
+
+.rates-history-table thead th:last-child {
+  border-top-right-radius: 6px;
+}
+
+.rates-history-table th,
+.rates-history-table td {
+  padding: 8px 15px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.rates-history-table th:first-child,
+.rates-history-table td:first-child {
+  width: 65%;
+  text-align: left;
+}
+
+.rates-history-table th:last-child,
+.rates-history-table td:last-child {
+  width: 35%;
+  text-align: center;
+}
+
+.rates-history-table tbody tr:nth-child(even) {
+  background: #f8f9fa;
+}
+
+.rates-history-table tbody tr:hover {
+  background: #e7f0f9;
+}
+
+.rates-period-note {
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9rem;
+  color: #7f8c8d;
+  background: #f8f9fa;
+}
+
+/* Маркиране на променените тарифи */
+.rates-edit-table input.changed {
+  background-color: #fff3cd;
+}
+
+/* Записана предстояща тарифа */
+.rates-edit-table input.scheduled {
+  color: #2980b9;
+  font-weight: 600;
+}
+
+/* Еднаква височина на редовете в двата таба */
+.rates-edit-table tbody tr,
+.rates-history-table tbody tr {
+  height: 53px;
+}
+
+.rates-edit-table input {
+  height: 36px;
+  box-sizing: border-box;
+}
+
+/* Еднаква височина на заглавните ленти */
+.rates-edit-table thead tr,
+.rates-history-table thead tr {
+  height: 36px;
+}

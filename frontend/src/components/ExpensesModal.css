@@ -304,7 +304,3 @@
   font-size: 1rem;
   color: #222;
 }
-
-.expense-date-fields select:disabled {
-  cursor: not-allowed;
-}

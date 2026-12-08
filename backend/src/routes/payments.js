@@ -2,6 +2,7 @@
 import express from 'express';
 import pool from '../db.js';
 import { requireAuth, requireAdmin } from '../jwt.js';
+import { isValidAmount } from '../utils/validation.js';
 
 const router = express.Router();
 
@@ -228,7 +229,13 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
   }
 
   // 5. Валидация на amount (зависи от status)
-  const amountNum = parseFloat(amount);
+  if (!isValidAmount(amount)) {
+    return res.status(400).json({
+      error: 'Невалидна сума!'
+    });
+  }
+
+  const amountNum = Number(amount);
   if (finalStatus === 'unpaid') {
     if (isNaN(amountNum) || amountNum < 0) {
       return res.status(400).json({ error: 'Невалидна сума' });
@@ -339,7 +346,13 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   // Валидация на amount, ако е подадено
   let amountNum;
   if (amount !== undefined) {
-    amountNum = parseFloat(amount);
+    if (!isValidAmount(amount)) {
+      return res.status(400).json({
+        error: 'Невалидна сума!'
+      });
+    }
+
+    amountNum = Number(amount);
     const checkStatus = status !== undefined ? status : 'paid';  // ако няма status, приемаме 'paid' за проверка
 
     if (checkStatus === 'unpaid') {
@@ -529,7 +542,13 @@ router.post('/bulk', requireAuth, requireAdmin, async (req, res) => {
       return res.status(400).json({ error: `Ап. ${p.apartment_number}: ${monthError}` });
     }
 
-    const amountNum = parseFloat(p.amount);
+    if (!isValidAmount(p.amount)) {
+      return res.status(400).json({
+        error: `Невалидна сума за ап. ${aptNum}`
+      });
+    }
+
+    const amountNum = Number(p.amount);
     const status = p.status || 'paid';
 
     if (status === 'unpaid') {
@@ -559,7 +578,7 @@ router.post('/bulk', requireAuth, requireAdmin, async (req, res) => {
     for (const p of payments) {
       const aptNum = parseInt(p.apartment_number, 10);
       const status = p.status || 'paid';
-      const amountNum = parseFloat(p.amount);
+      const amountNum = Number(p.amount);
       const confirmedAt = status === 'paid' ? new Date() : null;
 
       // Намери id на апартамента

@@ -6,6 +6,7 @@ export default function EditableCell({
   type = 'text',
   disabled = false,
   isNumeric = false,
+  integerOnly = false,
   align = 'left',
   requireDoubleClick = false,
   suggestions = null
@@ -20,15 +21,57 @@ export default function EditableCell({
     setLocalValue(value);
   }
 
+  const numericPattern = integerOnly
+    ? /^\d*$/
+    : /^\d*(\.\d{0,2})?$/;
+
   const handleBlur = () => {
     setIsEditing(false);
+
+    if (isNumeric) {
+      const rawValue = String(localValue ?? '').trim();
+      const numericValue = Number(rawValue);
+
+      if (
+        rawValue === '' ||
+        !numericPattern.test(rawValue) ||
+        !Number.isFinite(numericValue) ||
+        (integerOnly && !Number.isSafeInteger(numericValue))
+      ) {
+        setLocalValue(value);
+        return;
+      }
+
+      if (numericValue !== Number(value)) {
+        onSave(
+          integerOnly
+            ? String(numericValue)
+            : numericValue.toFixed(2)
+        );
+      }
+
+      return;
+    }
+
     if (localValue !== value) {
       onSave(localValue);
     }
   };
 
   if (disabled) {
-    return <span className="disabled-cell-value">{value || '—'}</span>;
+    return (
+      <span
+        className="disabled-cell-value"
+        title="Задължението е платено. За редакция първо го маркирайте като неплатено."
+        style={{
+          display: 'inline-block',
+          width: '100%',
+          textAlign: align
+        }}
+      >
+        {value || '—'}
+      </span>
+    );
   }
 
   if (!isEditing) {
@@ -64,15 +107,11 @@ export default function EditableCell({
         value={localValue}
         list={suggestions ? listId : undefined} // <-- Свързваме с datalist
         onChange={(e) => {
-          let val = e.target.value;
-          if (isNumeric) {
-            val = val.replace(/[^0-9.]/g, '');
-            const parts = val.split('.');
-            if (parts.length > 2) {
-              val = parts[0] + '.' + parts.slice(1).join('');
-            }
+          const val = e.target.value;
+
+          if (!isNumeric || numericPattern.test(val)) {
+            setLocalValue(val);
           }
-          setLocalValue(val);
         }}
         onBlur={handleBlur}
         onKeyDown={(e) => {
