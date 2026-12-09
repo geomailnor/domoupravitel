@@ -1,0 +1,197 @@
+.modal-content.residents-modal {
+  width: 100%;
+  min-width: 500px;
+  max-width: 580px;
+  max-height: 94vh;
+  overflow: hidden;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+}
+
+.residents-modal .modal-header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: transparent;
+}
+
+.residents-modal .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  font-size: 1rem;
+  padding-left: 2.6rem;
+  padding-right: 2.8rem;
+}
+
+.residents-modal .modal-close {
+  margin-right: 0.8rem;
+}
+
+.residents-modal h2 {
+  text-align: center;
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+  background: #e8f0f7;
+  color: #34495e;
+  padding: 0.65rem;
+  border-radius: 6px;
+}
+
+.residents-apartment-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.residents-count-row,
+.residents-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.residents-count-row>div,
+.residents-totals>div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.residents-count-row strong {
+  font-size: 1.2rem;
+}
+
+.residents-count-row input {
+  width: 80px;
+  padding: 0.35rem;
+  text-align: center;
+  font-size: 1.2rem;
+  border: 1px solid #aaa;
+  border-radius: 5px;
+}
+
+.residents-modal h4 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.residents-fees-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 1rem;
+}
+
+.residents-fees-table th,
+.residents-fees-table td {
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.residents-fees-table td {
+  padding-right: 20px;
+}
+
+.residents-fees-table th {
+  background: #2c3e50;
+  color: #fff;
+  text-align: left;
+}
+
+.residents-fees-table th:first-child {
+  border-top-left-radius: 8px;
+}
+
+.residents-fees-table th:last-child {
+  border-top-right-radius: 8px;
+}
+
+.residents-totals>div:last-child {
+  background: #eef4f8;
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+
+.residents-fees-table th:not(:first-child),
+.residents-fees-table td:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.residents-fees-table label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.residents-fees-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #398557;
+  cursor: pointer;
+}
+
+.residents-changed-amount {
+  color: #b7791f;
+  font-weight: 600;
+}
+
+.residents-hint {
+  color: #666;
+  font-size: 1rem;
+  margin: 0.75rem 0;
+}
+
+.residents-totals {
+  padding-top: 0.75rem;
+  border-top: 1px solid #ddd;
+}
+
+.residents-totals strong {
+  font-size: 1.2rem;
+}
+
+.residents-info {
+  background: #eef2f5;
+  color: #526c80;
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-size: 1rem;
+}
+
+.residents-error {
+  color: #c0392b;
+  font-size: 1rem;
+}
+
+/* Брой живущи в основната таблица */
+.admin-dashboard .residents-edit-btn {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.admin-dashboard .residents-edit-btn:hover:not(:disabled) {
+  background: transparent;
+  color: #2980b9;
+  text-decoration: underline;
+}
+
+.admin-dashboard .residents-edit-btn:disabled {
+  background: transparent;
+  color: inherit;
+  opacity: 1;
+  cursor: default;
+}

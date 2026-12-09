@@ -16,6 +16,7 @@ import EditableCell from '../components/EditableCell.jsx';
 import AllOtherChargesModal from '../components/AllOtherChargesModal.jsx';
 import ManualIncomesModal from '../components/ManualIncomesModal.jsx';
 import RatesModal from '../components/RatesModal.jsx';
+import ResidentsModal from '../components/ResidentsModal.jsx';
 import './Dashboard.css';
 import './AdminDashboard.css';
 
@@ -28,6 +29,7 @@ export default function AdminDashboard() {
   const [searchTerm, setSearchTerm] = useState('');
   const [floorFilter, setFloorFilter] = useState('');
   const [selectedCharge, setSelectedCharge] = useState(null);
+  const [selectedResidentsCharge, setSelectedResidentsCharge] = useState(null);
   const [startMonth, setStartMonth] = useState('');
   const [rates, setRates] = useState(null);
 
@@ -162,7 +164,6 @@ export default function AdminDashboard() {
 
     try {
       const payload = {};
-      if (field === 'residents_count') payload.residents_count = newValue;
       if (field === 'owner_name') payload.owner_name = newValue; // <-- Ново
       if (field === 'elevator_fee') payload.elevator_fee = newValue;
       if (field === 'elevator_power') payload.elevator_power = newValue;
@@ -420,18 +421,28 @@ export default function AdminDashboard() {
                     >
                       {charge.owner_name || '—'}
                     </td>
-
                     <td className="text-center">
-                      <EditableCell
-                        value={charge.residents_count}
-                        isNumeric={true}
-                        integerOnly={true}
-                        onSave={(val) => handleInlineSave(charge.charge_id, 'residents_count', val)}
-                        disabled={charge.status === 'paid'}
-                        align="center"
-                      />
+                      <button
+                        type="button"
+                        className="residents-edit-btn"
+                        onClick={() => setSelectedResidentsCharge(charge)}
+                        disabled={
+                          charge.status === 'paid' ||
+                          charge.month < '2026-05' ||
+                          charge.month !== currentMonth ||
+                          !rates
+                        }
+                        title={
+                          charge.status === 'paid'
+                            ? 'Задължението е платено!'
+                            : charge.month < '2026-05'
+                              ? 'Броят на живущите не може да се редактира за този месец!'
+                              : 'Промяна на броя живущи'
+                        }
+                      >
+                        {charge.residents_count}
+                      </button>
                     </td>
-
                     <td className="text-right">
                       <EditableCell
                         value={Number(charge.elevator_fee).toFixed(2)}
@@ -639,6 +650,22 @@ export default function AdminDashboard() {
           <RatesModal
             onClose={() => setShowRatesModal(false)}
             onSaved={() => loadDashboardData()}
+          />
+        )}
+        {selectedResidentsCharge && rates && (
+          <ResidentsModal
+            charge={selectedResidentsCharge}
+            rates={rates}
+            onClose={() => setSelectedResidentsCharge(null)}
+            onSaved={(updatedCharge) => {
+              setCharges(prev =>
+                prev.map(c =>
+                  c.charge_id === selectedResidentsCharge.charge_id
+                    ? { ...c, ...updatedCharge }
+                    : c
+                )
+              );
+            }}
           />
         )}
       </main>

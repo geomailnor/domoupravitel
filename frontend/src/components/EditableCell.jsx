@@ -6,7 +6,6 @@ export default function EditableCell({
   type = 'text',
   disabled = false,
   isNumeric = false,
-  integerOnly = false,
   align = 'left',
   requireDoubleClick = false,
   suggestions = null
@@ -21,9 +20,7 @@ export default function EditableCell({
     setLocalValue(value);
   }
 
-  const numericPattern = integerOnly
-    ? /^\d*$/
-    : /^\d*(\.\d{0,2})?$/;
+  const numericPattern = /^\d*(\.\d{0,2})?$/;
 
   const handleBlur = () => {
     setIsEditing(false);
@@ -35,19 +32,14 @@ export default function EditableCell({
       if (
         rawValue === '' ||
         !numericPattern.test(rawValue) ||
-        !Number.isFinite(numericValue) ||
-        (integerOnly && !Number.isSafeInteger(numericValue))
+        !Number.isFinite(numericValue)
       ) {
         setLocalValue(value);
         return;
       }
 
       if (numericValue !== Number(value)) {
-        onSave(
-          integerOnly
-            ? String(numericValue)
-            : numericValue.toFixed(2)
-        );
+        onSave(numericValue.toFixed(2));
       }
 
       return;

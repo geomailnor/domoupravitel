@@ -96,7 +96,6 @@
   margin-bottom: 1.5rem;
   margin-top: 0.6rem;
   font-size: 1rem;
-  font-style: italic;
   text-align: center;
   letter-spacing: 0.03rem;
 }
@@ -424,15 +423,15 @@
 }
 
 .save-btn:disabled:hover {
-  background: #95a5a6;
+  /* background: #7d8692; */
   transform: none;
   box-shadow: none;
 }
 
 .save-btn:disabled {
-  background: #95a5a6;
-  cursor: not-allowed;
-  opacity: 0.7;
+  background: #7d8692;
+  opacity: 0.8;
+  cursor: default;
 }
 
 /* === АНИМАЦИИ === */

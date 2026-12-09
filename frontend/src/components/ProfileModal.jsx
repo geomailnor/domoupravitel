@@ -91,9 +91,24 @@ export default function ProfileModal({ onClose }) {
     };
     load();
   }, []);
+  // Разрешаване на промяната на потребителското име
+  const canSaveUsername =
+    !savingUsername &&
+    newUsername.trim().length >= 3 &&
+    newUsername.trim() !== user?.username;
 
+  // Разрешаване на промяната на паролата
+  const canSavePassword =
+    !savingPassword &&
+    oldPassword.length > 0 &&
+    newPassword.length > 0 &&
+    confirmPassword.length > 0 &&
+    newPassword === confirmPassword &&
+    newPassword !== oldPassword;
   const handleSaveUsername = async (e) => {
     e.preventDefault();
+
+    if (!canSaveUsername) return;
 
     if (!newUsername || newUsername.trim().length < 3) {
       toast.error('Потребителското име трябва да е поне 3 символа');
@@ -124,6 +139,8 @@ export default function ProfileModal({ onClose }) {
 
   const handleSavePassword = async (e) => {
     e.preventDefault();
+
+    if (!canSavePassword) return;
 
     if (!oldPassword || !newPassword || !confirmPassword) {
       toast.error('Попълнете всички полета');
@@ -245,7 +262,7 @@ export default function ProfileModal({ onClose }) {
                 <button type="button" className="cancel-btn" onClick={onClose}>
                   Затвори
                 </button>
-                <button type="submit" className="save-btn" disabled={savingUsername}>
+                <button type="submit" className="save-btn" disabled={!canSaveUsername}>
                   {savingUsername ? 'Запазване...' : 'Запази'}
                 </button>
               </div>
@@ -298,7 +315,7 @@ export default function ProfileModal({ onClose }) {
                 <button type="button" className="cancel-btn" onClick={onClose}>
                   Затвори
                 </button>
-                <button type="submit" className="save-btn" disabled={savingPassword}>
+                <button type="submit" className="save-btn" disabled={!canSavePassword}>
                   {savingPassword ? 'Запазване...' : 'Запази'}
                 </button>
               </div>
@@ -346,7 +363,19 @@ export default function ProfileModal({ onClose }) {
                 <button type="button" className="cancel-btn" onClick={onClose}>
                   Затвори
                 </button>
-                <button type="submit" className="save-btn" disabled={savingQuestion}>
+                <button
+                  type="submit"
+                  className="save-btn"
+                  disabled={
+                    savingQuestion ||
+                    !answer.trim() ||
+                    !(selectedNewQuestion || currentQuestion) ||
+                    (
+                      (selectedNewQuestion || currentQuestion) === currentQuestion &&
+                      answer.trim() === (currentAnswer || '').trim()
+                    )
+                  }
+                >
                   {savingQuestion ? 'Запазване...' : 'Запази'}
                 </button>
               </div>
@@ -419,6 +448,16 @@ export default function ProfileModal({ onClose }) {
                   </table>
                 </div>
               )}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  onClick={onClose}
+                >
+                  Затвори
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -160,7 +160,8 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
         m.total_amount::float,
         m.status, m.paid_at,
         a.number AS ap_number,
-        a.floor, a.owner_name, a.phone, a.notes
+        a.floor, a.owner_name, a.phone, a.notes,
+        a.default_pays_elevator
       FROM monthly_charges m
       JOIN apartments a ON m.ap_id = a.id
       WHERE m.month = $1
@@ -196,7 +197,18 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
 // PUT /api/charges/:id (Инлайн редакция)
 router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   const { id } = req.params;
-  const { residents_count, owner_name, status, elevator_fee, elevator_power, fund_ro, intercom, manager_fee, general_power } = req.body;
+  const {
+    residents_count,
+    recalculate_fees,
+    owner_name,
+    status,
+    elevator_fee,
+    elevator_power,
+    fund_ro,
+    intercom,
+    manager_fee,
+    general_power
+  } = req.body;
   let client;
   let transactionFinished = false;
 
@@ -231,6 +243,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     // Проверка на подадените полета
     const allowedFields = [
       'residents_count',
+      'recalculate_fees',
       'owner_name',
       'status',
       'elevator_fee',
@@ -343,7 +356,36 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
         error: 'Броят на живущите трябва да бъде цяло неотрицателно число!'
       });
     }
+    // Проверка на избраните такси за преизчисляване
+    if (residents_count !== undefined) {
+      if (charge.month < '2026-05') {
+        return res.status(400).json({
+          error: 'Броят на живущите не може да се променя за този месец!'
+        });
+      }
 
+      const allowedRecalculateFees = [
+        'elevator_fee',
+        'elevator_power',
+        'general_power'
+      ];
+
+      if (
+        !Array.isArray(recalculate_fees) ||
+        recalculate_fees.some(
+          field => !allowedRecalculateFees.includes(field)
+        ) ||
+        bodyKeys.length !== 2
+      ) {
+        return res.status(400).json({
+          error: 'Невалиден избор на такси за преизчисляване!'
+        });
+      }
+    } else if (recalculate_fees !== undefined) {
+      return res.status(400).json({
+        error: 'Липсва брой живущи!'
+      });
+    }
     // Валидация на подадените суми
     const amountFields = [
       'elevator_fee',
@@ -364,57 +406,54 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
         });
       }
     }
-    // Вземаме тарифите, валидни за редактирания месец
-    const rates = await getRatesForMonth(charge.month, client);
-
-    // 3. Определяме броя живущи за избрания месец
+    // Определяме броя живущи за избрания месец
     const finalResidents = residents_count !== undefined
-      ? parseInt(residents_count)
+      ? Number(residents_count)
       : charge.residents_count;
 
-    // 4. Изчисляваме стандартната стойност на общия ток
-    const calculatedGeneralPower = finalResidents === 0
-      ? 0
-      : round2(finalResidents * rates.general_power_rate);
+    // Изчисляваме стандартните такси при промяна на живущите
+    let calculatedFees = null;
 
-    // ⭐ Взимаме старите стойности и ги правим на числа
-    let finalElevatorFee = (elevator_fee !== undefined)
-      ? parseFloat(elevator_fee)
-      : parseFloat(charge.elevator_fee || 0);
+    if (residents_count !== undefined) {
+      const rates = await getRatesForMonth(charge.month, client);
 
-    let finalElevatorPower = (elevator_power !== undefined)
-      ? parseFloat(elevator_power)
-      : parseFloat(charge.elevator_power || 0);
+      const elevatorPayers = charge.default_pays_elevator
+        ? finalResidents
+        : 0;
 
-    // Ако са подадени директно fund_ro, intercom или manager_fee, ги използваме
-    let finalFundRo = (fund_ro !== undefined) ? parseFloat(fund_ro) : parseFloat(charge.fund_ro || 0);
-    let finalIntercom = (intercom !== undefined) ? parseFloat(intercom) : parseFloat(charge.intercom || 0);
-    let finalManagerFee = (manager_fee !== undefined) ? parseFloat(manager_fee) : parseFloat(charge.manager_fee || 0);
-
-    // НОВО:    Ако месецът е преди май 2026, не пипаме general_power и fund_ro, освен ако не са подадени изрично
-    let finalGeneralPower;
-    if (charge.month < '2026-05') {
-      // За стари месеци взимаме стойността от базата, освен ако не е подадена изрично
-      finalGeneralPower = (general_power !== undefined) ? parseFloat(general_power) : parseFloat(charge.general_power || 0);
-      // Същото важи и за fund_ro (ако не е подаден, взимаме стария)
-      if (fund_ro === undefined) {
-        finalFundRo = parseFloat(charge.fund_ro || 0);
-      }
-    } else {
-      // Преизчисляваме общия ток само при промяна на броя живущи
-      if (general_power !== undefined) {
-        finalGeneralPower = parseFloat(general_power);
-      } else if (residents_count !== undefined) {
-        finalGeneralPower = calculatedGeneralPower;
-      } else {
-        finalGeneralPower = parseFloat(charge.general_power || 0);
-      }
+      calculatedFees = calculateCharges(
+        charge,
+        rates,
+        finalResidents,
+        elevatorPayers
+      );
     }
-    // ⭐ Преизчисляваме total_amount, като се уверяваме, че всичко е число
-    const finalTotalAmount = Math.round(
-      (finalElevatorFee + finalElevatorPower + finalGeneralPower + finalFundRo + finalIntercom + finalManagerFee) * 100
-    ) / 100;
 
+    // Определяме окончателната стойност на всяка такса
+    const getFinalAmount = (field) => {
+      if (recalculate_fees?.includes(field)) {
+        return calculatedFees[field];
+      }
+
+      return Number(req.body[field] ?? charge[field] ?? 0);
+    };
+
+    const finalElevatorFee = getFinalAmount('elevator_fee');
+    const finalElevatorPower = getFinalAmount('elevator_power');
+    const finalGeneralPower = getFinalAmount('general_power');
+    const finalFundRo = getFinalAmount('fund_ro');
+    const finalIntercom = getFinalAmount('intercom');
+    const finalManagerFee = getFinalAmount('manager_fee');
+
+    // Преизчисляваме общото задължение
+    const finalTotalAmount = round2(
+      finalElevatorFee +
+      finalElevatorPower +
+      finalGeneralPower +
+      finalFundRo +
+      finalIntercom +
+      finalManagerFee
+    );
     // Последна проверка на изчислените суми преди запис
     const finalAmounts = [
       finalElevatorFee,
