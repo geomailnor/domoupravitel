@@ -16,6 +16,7 @@ const getCurrentMonth = () => {
 
 export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
   const [apartments, setApartments] = useState([]);
+  const [chargeStatuses, setChargeStatuses] = useState({});
   const monthInputRef = useRef(null);
   const [selected, setSelected] = useState({});
   const [loading, setLoading] = useState(true);
@@ -38,13 +39,24 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
   useEffect(() => {
     const loadApartments = async () => {
       try {
-        const response = await api.get('/apartments');
+        const [response, chargesRes] = await Promise.all([
+          api.get('/apartments'),
+          api.get(`/charges?month=${currentMonth}`)
+        ]);
+
         setApartments(response.data);
 
-        // Всички маркирани по подразбиране
+        // Статуси на месечните задължения
+        const statuses = {};
+        chargesRes.data.forEach(charge => {
+          statuses[charge.ap_number] = charge.status;
+        });
+        setChargeStatuses(statuses);
+
+        // Маркираме само неплатените
         const initialSelected = {};
         response.data.forEach(apt => {
-          initialSelected[apt.id] = true;
+          initialSelected[apt.id] = statuses[apt.number] === 'unpaid';
         });
         setSelected(initialSelected);
       } catch (err) {
@@ -55,7 +67,7 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
       }
     };
     loadApartments();
-  }, []);
+  }, [currentMonth]);
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 750) {
@@ -76,8 +88,17 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
   }, [onClose]);
+  const isApartmentSelectable = (apt) => {
+    return activeTab === 'other' ||
+      chargeStatuses[apt.number] === 'unpaid';
+  };
 
+  const selectableApartments = apartments.filter(isApartmentSelectable);
   const toggleApartment = (id) => {
+    const apt = apartments.find(a => a.id === id);
+
+    if (!apt || !isApartmentSelectable(apt)) return;
+
     setSelected(prev => ({
       ...prev,
       [id]: !prev[id]
@@ -87,14 +108,36 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
   const toggleAll = (value) => {
     const newSelected = {};
     apartments.forEach(apt => {
-      newSelected[apt.id] = value;
+      newSelected[apt.id] =
+        isApartmentSelectable(apt) && value;
     });
     setSelected(newSelected);
   };
 
-  const selectedCount = Object.values(selected).filter(Boolean).length;
-  const allSelected = selectedCount === apartments.length && apartments.length > 0;
+  const selectedCount = selectableApartments.filter(
+    apt => selected[apt.id]
+  ).length;
 
+  const allSelected =
+    selectedCount === selectableApartments.length &&
+    selectableApartments.length > 0;
+
+
+  const handleTabChange = (tab) => {
+    if (tab === activeTab) return;
+
+    setActiveTab(tab);
+
+    const newSelected = {};
+
+    apartments.forEach(apt => {
+      newSelected[apt.id] =
+        tab === 'other' ||
+        chargeStatuses[apt.number] === 'unpaid';
+    });
+
+    setSelected(newSelected);
+  };
   const apartmentsByFloor = apartments.reduce((acc, apt) => {
     if (!acc[apt.floor]) acc[apt.floor] = [];
     acc[apt.floor].push(apt);
@@ -109,16 +152,19 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
     setSaving(true);
     try {
       const apartmentNumbers = apartments
-        .filter(apt => selected[apt.id])
+        .filter(apt =>
+          selected[apt.id] &&
+          chargeStatuses[apt.number] === 'unpaid'
+        )
         .map(apt => apt.number);
 
       // Изпращаме към новия endpoint
-      await api.post('/charges/bulk-mark-paid', {
+      const response = await api.post('/charges/bulk-mark-paid', {
         apartment_numbers: apartmentNumbers,
         month: currentMonth,
       });
 
-      toast.success(`Маркирани ${apartmentNumbers.length} апартамента като платени`);
+      toast.success(response.data.message);
       if (onUpdate) onUpdate();
       onClose();
     } catch (err) {
@@ -191,13 +237,13 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
           <div className="profile-tabs">
             <button
               className={`profile-tab ${activeTab === 'monthly' ? 'active' : ''}`}
-              onClick={() => setActiveTab('monthly')}
+              onClick={() => handleTabChange('monthly')}
             >
               Месечни такси
             </button>
             <button
               className={`profile-tab ${activeTab === 'other' ? 'active' : ''}`}
-              onClick={() => setActiveTab('other')}
+              onClick={() => handleTabChange('other')}
             >
               Други такси за:
             </button>
@@ -300,11 +346,15 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
               {apartments.map(apt => (
                 <label
                   key={apt.id}
-                  className={`bulk-item ${selected[apt.id] ? 'bulk-item-selected' : ''}`}
+                  className={`bulk-item
+                    ${selected[apt.id] && isApartmentSelectable(apt) ? 'bulk-item-selected' : ''}
+                    ${!isApartmentSelectable(apt) ? `bulk-status-${chargeStatuses[apt.number] || 'missing'}` : ''}
+                  `}
                 >
                   <input
                     type="checkbox"
-                    checked={!!selected[apt.id]}
+                    checked={isApartmentSelectable(apt) && !!selected[apt.id]}
+                    disabled={!isApartmentSelectable(apt)}
                     onChange={() => toggleApartment(apt.id)}
                   />
                   <span className="bulk-item-number">Ап. {apt.number}</span>
@@ -325,12 +375,16 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
                         .map(apt => (
                           <label
                             key={apt.id}
-                            className={`bulk-floor-item ${selected[apt.id] ? 'bulk-floor-item-selected' : ''}`}
+                            className={`bulk-floor-item
+                                ${selected[apt.id] && isApartmentSelectable(apt) ? 'bulk-floor-item-selected' : ''}
+                                ${!isApartmentSelectable(apt) ? `bulk-status-${chargeStatuses[apt.number] || 'missing'}` : ''}
+                              `}
                             title={apt.owner_name || `Апартамент ${apt.number}`}
                           >
                             <input
                               type="checkbox"
-                              checked={!!selected[apt.id]}
+                              checked={isApartmentSelectable(apt) && !!selected[apt.id]}
+                              disabled={!isApartmentSelectable(apt)}
                               onChange={() => toggleApartment(apt.id)}
                             />
                             <span>ап.{apt.number}</span>

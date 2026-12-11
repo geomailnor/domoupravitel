@@ -14,7 +14,14 @@ import PrintReceipt from './PrintReceipt.jsx';
 import '../pages/Dashboard.css';
 import './ChargeDetailsModal.css';
 
-export default function ChargeDetailsModal({ apartment, currentMonth, onClose, onUpdate }) {
+export default function ChargeDetailsModal({
+  apartment,
+  currentMonth,
+  onClose,
+  onUpdate,
+  onOpenPartialPayment,
+  initialScrollTop = 0
+}) {
   const [history, setHistory] = useState({ monthly: [], other: [] });
   const [loading, setLoading] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -221,6 +228,18 @@ export default function ChargeDetailsModal({ apartment, currentMonth, onClose, o
     loadData();
   }, [apartment.ap_number]);
 
+  // Възстановяване на позицията на скролбара
+  useEffect(() => {
+    if (!loading && initialScrollTop > 0) {
+      const frame = requestAnimationFrame(() => {
+        if (modalRef.current) {
+          modalRef.current.scrollTop = initialScrollTop;
+        }
+      });
+
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [loading, initialScrollTop]);
   const handleResetPassword = () => {
     setShowResetConfirm(true);
   };
@@ -253,7 +272,18 @@ export default function ChargeDetailsModal({ apartment, currentMonth, onClose, o
   };
   const getMonthlyAmount = () => {
     const m = history.monthly.find(item => item.month === currentMonth);
-    return m ? m.total_amount.toFixed(2) : null;
+
+    if (!m) return null;
+
+    if (m.status === 'paid') {
+      return Number(m.total_amount).toFixed(2);
+    }
+
+    if (m.status === 'partial') {
+      return Number(m.paid_amount).toFixed(2);
+    }
+
+    return null;
   };
   if (printReceipt) {
     return (
@@ -261,6 +291,9 @@ export default function ChargeDetailsModal({ apartment, currentMonth, onClose, o
         apartment={apartment}
         month={currentMonth}
         amount={getMonthlyAmount()}
+        status={history.monthly.find(
+          item => item.month === currentMonth
+        )?.status}
         onClose={() => setPrintReceipt(false)}
       />
     );
@@ -532,20 +565,79 @@ export default function ChargeDetailsModal({ apartment, currentMonth, onClose, o
                   <tbody>
                     {history.monthly.map((m) => (
                       <tr key={m.id} className={m.month === currentMonth ? 'current-month-row' : ''} >
-                        <td>{shortMonthLabel(m.month)}</td>
-                        <td className="text-right">{m.elevator_fee.toFixed(2)}</td>
-                        <td className="text-right">{m.elevator_power.toFixed(2)}</td>
-                        <td className="text-right">{m.general_power.toFixed(2)}</td>
-                        <td className="text-right">{m.fund_ro.toFixed(2)}</td>
-                        <td className="text-right">{m.intercom.toFixed(2)}</td>
-                        <td className="text-right">{m.manager_fee.toFixed(2)}</td>
-                        <td className="text-right font-bold">{m.total_amount.toFixed(2)}</td>
+                        <td className="history-month-label">
+                          {shortMonthLabel(m.month).replace(/^(май|юни|юли) /u, '$1  ')}
+                        </td>
+                        {[
+                          'elevator_fee',
+                          'elevator_power',
+                          'general_power',
+                          'fund_ro',
+                          'intercom',
+                          'manager_fee'
+                        ].map(field => (
+                          <td
+                            key={field}
+                            className={`text-right ${m.status === 'paid' ||
+                              m.partial_payments?.some(
+                                payment => payment.fee_type === field
+                              )
+                              ? 'history-paid-fee'
+                              : ''
+                              }`}
+                          >
+                            {Number(m[field]).toFixed(2)}
+                          </td>
+                        ))}
+                        <td className="text-right font-bold">
+                          <button
+                            type="button"
+                            className="history-partial-payment-btn"
+                            onClick={() => onOpenPartialPayment(
+                              m,
+                              modalRef.current?.scrollTop || 0
+                            )}
+                            title="Преглед и управление на плащанията"
+                            disabled={!m.id || String(m.id).startsWith('empty-')}
+                          >
+                            {m.total_amount.toFixed(2)}
+                          </button>
+
+                          {m.status === 'partial' && (
+                            <span className="history-partial-balance">
+                              Ост. {Number(m.remaining_amount).toFixed(2)}
+                            </span>
+                          )}
+                        </td>
                         <td>
                           <button
-                            className={`status-btn ${m.status === 'paid' ? 'paid' : 'unpaid'}`}
-                            onClick={() => toggleMonthlyStatus(m.id, m.status)}
+                            className={`status-btn ${m.status}`}
+                            onClick={() => {
+                              if (
+                                m.status === 'partial' ||
+                                m.partial_payments?.length > 0
+                              ) {
+                                onOpenPartialPayment(
+                                  m,
+                                  modalRef.current?.scrollTop || 0
+                                );
+                              } else {
+                                toggleMonthlyStatus(m.id, m.status);
+                              }
+                            }}
+                            disabled={!m.id || String(m.id).startsWith('empty-')}
+                            title={
+                              m.status === 'partial' ||
+                                m.partial_payments?.length > 0
+                                ? 'Управление на частични плащания'
+                                : 'Промяна на статуса'
+                            }
                           >
-                            {m.status === 'paid' ? 'Плат.' : 'Непл.'}
+                            {m.status === 'paid'
+                              ? 'Плат.'
+                              : m.status === 'partial'
+                                ? 'Част.'
+                                : 'Непл.'}
                           </button>
                         </td>
                       </tr>

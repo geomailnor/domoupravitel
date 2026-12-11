@@ -165,7 +165,8 @@ export default function PrintMonthlyReport({ month, onClose }) {
           {/* Статистика */}
           <div className="report-section report-spaced-lines">
             <p><strong>Общо апартаменти:</strong> {data.stats.total}</p>
-            <p><strong>Платили месечна такса:</strong> {data.stats.paid}</p>
+            <p><strong>Напълно платили:</strong> {data.stats.paid}</p>
+            <p><strong>Частично платили:</strong> {data.stats.partial ?? 0}</p>
             <p><strong>Неплатили:</strong> {data.stats.unpaid}</p>
           </div>
 
@@ -240,7 +241,7 @@ export default function PrintMonthlyReport({ month, onClose }) {
           {/* Неплатени */}
           <h3 className="report-subtitle" style={{ marginTop: '2rem' }}>НЕПЛАТЕНИ ЗА МЕСЕЦА</h3>
           <div className="report-section report-spaced-lines">
-            <p>Неплатени месечни такси: <span className="amount">{data.unpaid.monthly} €</span></p>
+            <p>Оставащи задължения за месечни такси: <span className="amount">{data.unpaid.monthly} €</span></p>
             <p>Неплатени допълнителни такси: <span className="amount">{data.unpaid.other} €</span></p>
             <p className="report-total">Общо неплатено: <span className="amount">{data.unpaid.total} €</span></p>
           </div>

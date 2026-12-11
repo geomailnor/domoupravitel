@@ -8,6 +8,15 @@ import { isValidAmount, isValidResidentsCount } from '../utils/validation.js';
 
 const router = express.Router();
 
+// Допустими пера за частични месечни плащания
+const PARTIAL_PAYMENT_FIELDS = [
+  'elevator_fee',
+  'elevator_power',
+  'general_power',
+  'fund_ro',
+  'intercom',
+  'manager_fee'
+];
 // GET /api/charges?month=YYYY-MM
 router.get('/', requireAuth, requireAdmin, async (req, res) => {
   const { month } = req.query;
@@ -161,10 +170,33 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
         m.status, m.paid_at,
         a.number AS ap_number,
         a.floor, a.owner_name, a.phone, a.notes,
-        a.default_pays_elevator
-      FROM monthly_charges m
-      JOIN apartments a ON m.ap_id = a.id
-      WHERE m.month = $1
+        a.default_pays_elevator,
+        COALESCE(pp.partial_payments, '[]'::jsonb) AS partial_payments,
+        CASE
+          WHEN m.status = 'paid' THEN m.total_amount
+          ELSE COALESCE(pp.paid_amount, 0)
+        END::float AS paid_amount,
+        CASE
+          WHEN m.status = 'paid' THEN 0
+          ELSE m.total_amount - COALESCE(pp.paid_amount, 0)
+        END::float AS remaining_amount
+        FROM monthly_charges m
+        JOIN apartments a ON m.ap_id = a.id
+        LEFT JOIN LATERAL (
+          SELECT
+            jsonb_agg(
+              jsonb_build_object(
+                'fee_type', p.fee_type,
+                'amount', p.amount,
+                'paid_at', p.paid_at
+              )
+              ORDER BY p.id
+            ) AS partial_payments,
+            SUM(p.amount) AS paid_amount
+          FROM partial_payments p
+          WHERE p.charge_id = m.id
+        ) pp ON TRUE
+        WHERE m.month = $1
       ORDER BY a.number
     `, [month]);
 
@@ -190,6 +222,208 @@ router.get('/', requireAuth, requireAdmin, async (req, res) => {
   } finally {
     if (client) {
       client.release();
+    }
+  }
+});
+
+// PUT /api/charges/:id/partial-payments
+router.put('/:id/partial-payments', requireAuth, requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { paid_fees } = req.body;
+
+  // Проверка на подадените пера
+  if (
+    Object.keys(req.body).length !== 1 ||
+    !Array.isArray(paid_fees) ||
+    paid_fees.some(field => !PARTIAL_PAYMENT_FIELDS.includes(field)) ||
+    new Set(paid_fees).size !== paid_fees.length
+  ) {
+    return res.status(400).json({
+      error: 'Невалиден избор на платени пера!'
+    });
+  }
+
+  let client;
+  let transactionFinished = false;
+
+  try {
+    client = await pool.connect();
+
+    await client.query('BEGIN');
+
+    // Спазваме съществуващия ред на заключване
+    await client.query(`
+      LOCK TABLE monthly_rates
+      IN SHARE MODE
+    `);
+
+    await client.query(`
+      LOCK TABLE monthly_charges
+      IN SHARE ROW EXCLUSIVE MODE
+    `);
+
+    // Вземаме месечното задължение
+    const chargeRes = await client.query(`
+      SELECT *
+      FROM monthly_charges
+      WHERE id = $1
+    `, [id]);
+
+    if (chargeRes.rowCount === 0) {
+      return res.status(404).json({
+        error: 'Задължението не е намерено!'
+      });
+    }
+
+    const charge = chargeRes.rows[0];
+
+    // Вземаме вече записаните частични плащания
+    const existingRes = await client.query(`
+      SELECT fee_type, amount, paid_at
+      FROM partial_payments
+      WHERE charge_id = $1
+    `, [id]);
+
+    // Защита на стандартно платените задължения
+    if (
+      charge.status === 'paid' &&
+      existingRes.rowCount === 0
+    ) {
+      return res.status(409).json({
+        error: 'Задължението вече е платено по стандартния начин!'
+      });
+    }
+
+    // Проверка на начислените суми
+    const amounts = PARTIAL_PAYMENT_FIELDS.map(
+      field => Number(charge[field])
+    );
+
+    if (
+      amounts.some(amount =>
+        !Number.isFinite(amount) ||
+        amount < 0 ||
+        amount > 99999999.99
+      ) ||
+      !Number.isFinite(Number(charge.total_amount)) ||
+      round2(amounts.reduce((sum, amount) => sum + amount, 0)) !==
+      Number(charge.total_amount)
+    ) {
+      return res.status(409).json({
+        error: 'Установено е несъответствие в начислените суми!'
+      });
+    }
+
+    // Не допускаме плащане на пера с нулева стойност
+    if (paid_fees.some(field => Number(charge[field]) <= 0)) {
+      return res.status(400).json({
+        error: 'Не може да се плаща перо с нулева стойност!'
+      });
+    }
+
+    // Изтриваме плащанията с премахнати отметки
+    await client.query(`
+      DELETE FROM partial_payments
+      WHERE charge_id = $1
+        AND NOT (fee_type = ANY($2::varchar[]))
+    `, [id, paid_fees]);
+
+    // Добавяме новоизбраните пера
+    // Съществуващите запазват сумата и датата си
+    for (const field of paid_fees) {
+      await client.query(`
+        INSERT INTO partial_payments (
+          charge_id, fee_type, amount
+        )
+        VALUES ($1, $2, $3)
+        ON CONFLICT (charge_id, fee_type) DO NOTHING
+      `, [id, field, charge[field]]);
+    }
+
+    // Вземаме актуалните плащания
+    const paymentsRes = await client.query(`
+      SELECT fee_type, amount::float, paid_at
+      FROM partial_payments
+      WHERE charge_id = $1
+      ORDER BY id
+    `, [id]);
+
+    const partialPayments = paymentsRes.rows;
+
+    // Изчисляваме платената и оставащата сума
+    const paidAmount = round2(
+      partialPayments.reduce(
+        (sum, payment) => sum + payment.amount,
+        0
+      )
+    );
+
+    const remainingAmount = round2(
+      Number(charge.total_amount) - paidAmount
+    );
+
+    if (remainingAmount < 0) {
+      return res.status(409).json({
+        error: 'Платената сума надвишава задължението!'
+      });
+    }
+
+    // Определяме новия статус
+    let newStatus = 'unpaid';
+
+    if (paidAmount > 0) {
+      newStatus = remainingAmount === 0
+        ? 'paid'
+        : 'partial';
+    }
+
+    // Дата на окончателното изплащане
+    const paidAt = newStatus === 'paid'
+      ? (charge.status === 'paid' && charge.paid_at
+        ? charge.paid_at
+        : new Date())
+      : null;
+
+    // Обновяваме само статуса и датата
+    const updateRes = await client.query(`
+      UPDATE monthly_charges
+      SET status = $1, paid_at = $2
+      WHERE id = $3
+      RETURNING *
+    `, [newStatus, paidAt, id]);
+
+    await client.query('COMMIT');
+    transactionFinished = true;
+
+    res.json({
+      ...updateRes.rows[0],
+      partial_payments: partialPayments,
+      paid_amount: paidAmount,
+      remaining_amount: remainingAmount
+    });
+
+  } catch (error) {
+    console.error('Грешка при частично плащане:', error);
+
+    res.status(500).json({
+      error: 'Вътрешна грешка при записване на частично плащане!'
+    });
+
+  } finally {
+    if (client) {
+      try {
+        if (!transactionFinished) {
+          await client.query('ROLLBACK');
+        }
+      } catch (rollbackError) {
+        console.error('Грешка при ROLLBACK:', rollbackError);
+        client.release(rollbackError);
+        client = null;
+      } finally {
+        if (client) {
+          client.release();
+        }
+      }
     }
   }
 });
@@ -274,7 +508,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
         error: 'Името на собственика трябва да се променя отделно!'
       });
     }
-    // Защита на платените задължения от редактиране
+    // Защита на платените и частично платените задължения
     const protectedFields = [
       'residents_count',
       'elevator_fee',
@@ -290,9 +524,12 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       field => Object.prototype.hasOwnProperty.call(req.body, field)
     );
 
-    if (charge.status === 'paid' && hasProtectedChanges) {
+    if (
+      ['paid', 'partial'].includes(charge.status) &&
+      hasProtectedChanges
+    ) {
       return res.status(409).json({
-        error: 'Не може да редактирате платено задължение!'
+        error: 'Не може да редактирате платено или частично платено задължение!'
       });
     }
     // Статусът трябва да се променя чрез самостоятелна заявка
@@ -303,6 +540,21 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     }
     // Промяна само на статуса, без преизчисляване на таксите
     if (status !== undefined && Object.keys(req.body).length === 1) {
+      const partialRes = await client.query(`
+        SELECT 1
+        FROM partial_payments
+        WHERE charge_id = $1
+        LIMIT 1
+      `, [id]);
+
+      if (
+        charge.status === 'partial' ||
+        partialRes.rowCount > 0
+      ) {
+        return res.status(409).json({
+          error: 'Използвайте прозореца за частични плащания!'
+        });
+      }
       if (!['paid', 'unpaid'].includes(status)) {
         return res.status(400).json({
           error: 'Невалиден статус на задължението'
@@ -571,14 +823,42 @@ router.get('/history/me', requireAuth, async (req, res) => {
 
     // Вземаме месечните такси
     const monthlyRes = await pool.query(`
-      SELECT 
-        id, month, residents_count,
-        elevator_fee::float, elevator_power::float, general_power::float,
-        fund_ro::float, intercom::float, manager_fee::float, total_amount::float,
-        status, paid_at
-      FROM monthly_charges
-      WHERE ap_id = $1
-      ORDER BY month DESC
+      SELECT
+        m.id, m.month, m.residents_count,
+        m.elevator_fee::float,
+        m.elevator_power::float,
+        m.general_power::float,
+        m.fund_ro::float,
+        m.intercom::float,
+        m.manager_fee::float,
+        m.total_amount::float,
+        m.status, m.paid_at,
+        COALESCE(pp.partial_payments, '[]'::jsonb) AS partial_payments,
+        CASE
+          WHEN m.status = 'paid' THEN m.total_amount
+          ELSE COALESCE(pp.paid_amount, 0)
+        END::float AS paid_amount,
+        CASE
+          WHEN m.status = 'paid' THEN 0
+          ELSE m.total_amount - COALESCE(pp.paid_amount, 0)
+        END::float AS remaining_amount
+      FROM monthly_charges m
+      LEFT JOIN LATERAL (
+        SELECT
+          jsonb_agg(
+            jsonb_build_object(
+              'fee_type', p.fee_type,
+              'amount', p.amount,
+              'paid_at', p.paid_at
+            )
+            ORDER BY p.id
+          ) AS partial_payments,
+          SUM(p.amount) AS paid_amount
+        FROM partial_payments p
+        WHERE p.charge_id = m.id
+      ) pp ON TRUE
+      WHERE m.ap_id = $1
+      ORDER BY m.month DESC
     `, [apId]);
 
     // Вземаме other разходите
@@ -605,14 +885,42 @@ router.get('/history/:ap_id', requireAuth, requireAdmin, async (req, res) => {
   try {
     // 1. Вземаме месечните такси
     const monthlyRes = await pool.query(`
-      SELECT 
-        id, month, residents_count,
-        elevator_fee::float, elevator_power::float, general_power::float,
-        fund_ro::float, intercom::float, manager_fee::float, total_amount::float,
-        status, paid_at
-      FROM monthly_charges
-      WHERE ap_id = $1
-      ORDER BY month DESC
+      SELECT
+        m.id, m.month, m.residents_count,
+        m.elevator_fee::float,
+        m.elevator_power::float,
+        m.general_power::float,
+        m.fund_ro::float,
+        m.intercom::float,
+        m.manager_fee::float,
+        m.total_amount::float,
+        m.status, m.paid_at,
+        COALESCE(pp.partial_payments, '[]'::jsonb) AS partial_payments,
+        CASE
+          WHEN m.status = 'paid' THEN m.total_amount
+          ELSE COALESCE(pp.paid_amount, 0)
+        END::float AS paid_amount,
+        CASE
+          WHEN m.status = 'paid' THEN 0
+          ELSE m.total_amount - COALESCE(pp.paid_amount, 0)
+        END::float AS remaining_amount
+      FROM monthly_charges m
+      LEFT JOIN LATERAL (
+        SELECT
+          jsonb_agg(
+            jsonb_build_object(
+              'fee_type', p.fee_type,
+              'amount', p.amount,
+              'paid_at', p.paid_at
+            )
+            ORDER BY p.id
+          ) AS partial_payments,
+          SUM(p.amount) AS paid_amount
+        FROM partial_payments p
+        WHERE p.charge_id = m.id
+      ) pp ON TRUE
+      WHERE m.ap_id = $1
+      ORDER BY m.month DESC
     `, [ap_id]);
 
     // 2. Вземаме other разходите от старата таблица payments

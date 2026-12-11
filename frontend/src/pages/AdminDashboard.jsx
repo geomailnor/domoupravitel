@@ -17,6 +17,7 @@ import AllOtherChargesModal from '../components/AllOtherChargesModal.jsx';
 import ManualIncomesModal from '../components/ManualIncomesModal.jsx';
 import RatesModal from '../components/RatesModal.jsx';
 import ResidentsModal from '../components/ResidentsModal.jsx';
+import PartialPaymentModal from '../components/PartialPaymentModal.jsx';
 import './Dashboard.css';
 import './AdminDashboard.css';
 
@@ -30,6 +31,9 @@ export default function AdminDashboard() {
   const [floorFilter, setFloorFilter] = useState('');
   const [selectedCharge, setSelectedCharge] = useState(null);
   const [selectedResidentsCharge, setSelectedResidentsCharge] = useState(null);
+  const [selectedPartialCharge, setSelectedPartialCharge] = useState(null);
+  const [returnToDetails, setReturnToDetails] = useState(null);
+  const [detailsScrollTop, setDetailsScrollTop] = useState(0);
   const [startMonth, setStartMonth] = useState('');
   const [rates, setRates] = useState(null);
 
@@ -200,26 +204,52 @@ export default function AdminDashboard() {
     setSearchTerm('');
     setFloorFilter('');
   };
+  // Проверка дали отделно перо е платено
+  const isFeePaid = (charge, field) => {
+    if (charge.status === 'paid') return true;
+
+    return charge.partial_payments?.some(
+      payment => payment.fee_type === field
+    ) ?? false;
+  };
   const calculateTotals = () => {
-    return filteredCharges.reduce((acc, charge) => ({
-      elevator_fee: acc.elevator_fee + Number(charge.elevator_fee || 0),
-      elevator_power: acc.elevator_power + Number(charge.elevator_power || 0),
-      general_power: acc.general_power + Number(charge.general_power || 0),
-      fund_ro: acc.fund_ro + Number(charge.fund_ro || 0),
-      intercom: acc.intercom + Number(charge.intercom || 0),
-      manager_fee: acc.manager_fee + Number(charge.manager_fee || 0),
-      total_amount: acc.total_amount + Number(charge.total_amount || 0),
-    }), {
-      elevator_fee: 0, elevator_power: 0, general_power: 0,
-      fund_ro: 0, intercom: 0, manager_fee: 0, total_amount: 0
+    const totals = {
+      elevator_fee: 0,
+      elevator_power: 0,
+      general_power: 0,
+      fund_ro: 0,
+      intercom: 0,
+      manager_fee: 0,
+      total_amount: 0
+    };
+
+    filteredCharges.forEach(charge => {
+      if (charge.status === 'paid') return;
+
+      Object.keys(totals).forEach(field => {
+        if (field === 'total_amount') return;
+
+        if (!isFeePaid(charge, field)) {
+          const amount = Number(charge[field] || 0);
+
+          totals[field] += amount;
+          totals.total_amount += amount;
+        }
+      });
     });
+
+    return totals;
   };
   const calculatePaidTotals = () => {
-    return filteredCharges
-      .filter(c => c.status === 'paid')
-      .reduce((acc, charge) => ({
-        total_amount: acc.total_amount + Number(charge.total_amount || 0),
-      }), { total_amount: 0 });
+    return filteredCharges.reduce((acc, charge) => ({
+      total_amount: acc.total_amount + (
+        charge.status === 'paid'
+          ? Number(charge.total_amount || 0)
+          : charge.status === 'partial'
+            ? Number(charge.paid_amount || 0)
+            : 0
+      )
+    }), { total_amount: 0 });
   };
 
   return (
@@ -416,7 +446,12 @@ export default function AdminDashboard() {
                     <td><strong>{charge.ap_number}</strong></td>
                     <td
                       title={charge.owner_name || ''}
-                      className={`owner-cell ${charge.status === 'unpaid' ? 'unpaid-name' : ''}`}
+                      className={`owner-cell ${charge.status === 'unpaid'
+                        ? 'unpaid-name'
+                        : charge.status === 'partial'
+                          ? 'partial-name'
+                          : ''
+                        }`}
                       onClick={() => setSelectedCharge(charge)}
                     >
                       {charge.owner_name || '—'}
@@ -428,6 +463,7 @@ export default function AdminDashboard() {
                         onClick={() => setSelectedResidentsCharge(charge)}
                         disabled={
                           charge.status === 'paid' ||
+                          charge.status === 'partial' ||
                           charge.month < '2026-05' ||
                           charge.month !== currentMonth ||
                           !rates
@@ -435,30 +471,32 @@ export default function AdminDashboard() {
                         title={
                           charge.status === 'paid'
                             ? 'Задължението е платено!'
-                            : charge.month < '2026-05'
-                              ? 'Броят на живущите не може да се редактира за този месец!'
-                              : 'Промяна на броя живущи'
+                            : charge.status === 'partial'
+                              ? 'Задължението е частично платено!'
+                              : charge.month < '2026-05'
+                                ? 'Броят на живущите не може да се редактира за този месец!'
+                                : 'Промяна на броя живущи'
                         }
                       >
                         {charge.residents_count}
                       </button>
                     </td>
-                    <td className="text-right">
+                    <td className={`text-right ${isFeePaid(charge, 'elevator_fee') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.elevator_fee).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_fee', val)}
-                        disabled={charge.status === 'paid'}
+                        disabled={charge.status === 'paid' || charge.status === 'partial'}
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('elevator_fee_rate', [1, 2, 3, 4])}
                       />
                     </td>
 
-                    <td className="text-right">
+                    <td className={`text-right ${isFeePaid(charge, 'elevator_power') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.elevator_power).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_power', val)}
-                        disabled={charge.status === 'paid'}
+                        disabled={charge.status === 'paid' || charge.status === 'partial'}
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('elevator_power_rate', [1, 2, 3, 4])}
@@ -466,11 +504,11 @@ export default function AdminDashboard() {
                     </td>
 
                     {/* Общ ток */}
-                    <td className="text-right">
+                    <td className={`text-right ${isFeePaid(charge, 'general_power') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.general_power).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'general_power', val)}
-                        disabled={charge.status === 'paid'}
+                        disabled={charge.status === 'paid' || charge.status === 'partial'}
                         isNumeric={true}
                         align="right"
                         requireDoubleClick={true}
@@ -479,11 +517,11 @@ export default function AdminDashboard() {
                     </td>
 
                     {/* Фонд Р.О. */}
-                    <td className="text-right">
+                    <td className={`text-right ${isFeePaid(charge, 'fund_ro') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.fund_ro).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'fund_ro', val)}
-                        disabled={charge.status === 'paid'}
+                        disabled={charge.status === 'paid' || charge.status === 'partial'}
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('fund_ro_rate')}
@@ -491,11 +529,11 @@ export default function AdminDashboard() {
                     </td>
 
                     {/* Дом. сис. */}
-                    <td className="text-right">
+                    <td className={`text-right ${isFeePaid(charge, 'intercom') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.intercom).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'intercom', val)}
-                        disabled={charge.status === 'paid'}
+                        disabled={charge.status === 'paid' || charge.status === 'partial'}
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('intercom_rate', [0, 1])}
@@ -503,11 +541,11 @@ export default function AdminDashboard() {
                     </td>
 
                     {/* Хонорар */}
-                    <td className="text-right">
+                    <td className={`text-right ${isFeePaid(charge, 'manager_fee') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.manager_fee).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
-                        disabled={charge.status === 'paid'}
+                        disabled={charge.status === 'paid' || charge.status === 'partial'}
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions(
@@ -519,7 +557,22 @@ export default function AdminDashboard() {
                       />
                     </td>
 
-                    <td className="text-right font-bold">{Number(charge.total_amount).toFixed(2)}</td>
+                    <td className="text-right font-bold">
+                      <button
+                        type="button"
+                        className="partial-payment-btn"
+                        onClick={() => setSelectedPartialCharge(charge)}
+                        title="Преглед и управление на плащанията"
+                      >
+                        {Number(charge.total_amount).toFixed(2)}
+                      </button>
+
+                      {charge.status === 'partial' && (
+                        <span className="partial-payment-balance">
+                          Ост. {Number(charge.remaining_amount).toFixed(2)}
+                        </span>
+                      )}
+                    </td>
 
                     <td className="text-center">
                       <button
@@ -541,13 +594,23 @@ export default function AdminDashboard() {
               <tfoot>
                 <tr className="totals-row">
                   <td colSpan="4" className="totals-label">Общо (за плащане):</td>
-                  <td className="text-right font-bold">{calculateTotals().elevator_fee.toFixed(2)}</td>
-                  <td className="text-right font-bold">{calculateTotals().elevator_power.toFixed(2)}</td>
-                  <td className="text-right font-bold">{calculateTotals().general_power.toFixed(2)}</td>
-                  <td className="text-right font-bold">{calculateTotals().fund_ro.toFixed(2)}</td>
-                  <td className="text-right font-bold">{calculateTotals().intercom.toFixed(2)}</td>
-                  <td className="text-right font-bold">{calculateTotals().manager_fee.toFixed(2)}</td>
-                  <td className="text-right font-bold">{calculateTotals().total_amount.toFixed(2)}</td>
+                  {[
+                    'elevator_fee',
+                    'elevator_power',
+                    'general_power',
+                    'fund_ro',
+                    'intercom',
+                    'manager_fee',
+                    'total_amount'
+                  ].map(field => {
+                    const amount = calculateTotals()[field].toFixed(2);
+
+                    return (
+                      <td key={field} className="text-right font-bold">
+                        {amount !== '0.00' ? amount : ''}
+                      </td>
+                    );
+                  })}
                   <td></td>
                   <td></td>
                 </tr>
@@ -569,7 +632,23 @@ export default function AdminDashboard() {
           <ChargeDetailsModal
             apartment={selectedCharge}
             currentMonth={currentMonth}
-            onClose={() => setSelectedCharge(null)}
+            initialScrollTop={detailsScrollTop}
+            onClose={() => {
+              setSelectedCharge(null);
+              setDetailsScrollTop(0);
+            }}
+            onOpenPartialPayment={(monthlyCharge, scrollTop) => {
+              setDetailsScrollTop(scrollTop);
+              setReturnToDetails(selectedCharge);
+
+              setSelectedPartialCharge({
+                ...monthlyCharge,
+                charge_id: monthlyCharge.id,
+                ap_number: selectedCharge.ap_number
+              });
+
+              setSelectedCharge(null);
+            }}
             onUpdate={async () => {
               // Презареждаме charges
               const res = await api.get(`/charges?month=${currentMonth}`);
@@ -661,6 +740,28 @@ export default function AdminDashboard() {
               setCharges(prev =>
                 prev.map(c =>
                   c.charge_id === selectedResidentsCharge.charge_id
+                    ? { ...c, ...updatedCharge }
+                    : c
+                )
+              );
+            }}
+          />
+        )}
+        {selectedPartialCharge && (
+          <PartialPaymentModal
+            charge={selectedPartialCharge}
+            onClose={() => {
+              setSelectedPartialCharge(null);
+
+              if (returnToDetails) {
+                setSelectedCharge(returnToDetails);
+                setReturnToDetails(null);
+              }
+            }}
+            onSaved={(updatedCharge) => {
+              setCharges(prev =>
+                prev.map(c =>
+                  c.charge_id === selectedPartialCharge.charge_id
                     ? { ...c, ...updatedCharge }
                     : c
                 )

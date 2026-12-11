@@ -46,10 +46,17 @@ export default function ResidentView() {
     const currentMonth = new Date().toISOString().slice(0, 7);
 
     const unpaidMonthly = history.monthly.filter(m =>
-      m.status === 'unpaid' && m.month <= currentMonth
+      (m.status === 'unpaid' || m.status === 'partial') &&
+      m.month <= currentMonth
     );
     const unpaidCount = unpaidMonthly.length;
-    const unpaidDue = unpaidMonthly.reduce((sum, m) => sum + m.total_amount, 0);
+    const unpaidDue = unpaidMonthly.reduce((sum, m) => {
+      if (m.status === 'partial') {
+        return sum + Number(m.remaining_amount);
+      }
+
+      return sum + Number(m.total_amount);
+    }, 0);
 
     const unpaidOther = history.other.filter(o => o.status === 'unpaid');
     const otherCount = unpaidOther.length;
@@ -106,7 +113,7 @@ export default function ResidentView() {
                 {unpaidStats.unpaidCount > 0 && (
                   <div className="debt-row">
                     <span className="debt-label">
-                      {unpaidStats.unpaidCount} {unpaidStats.unpaidCount === 1 ? 'неплатен месец' : 'неплатени месеца'}
+                      {unpaidStats.unpaidCount} {unpaidStats.unpaidCount === 1 ? 'месец със задължения' : 'месеца със задължения'}
                     </span>
                     <span className="debt-amount">{unpaidStats.unpaidDue.toFixed(2)} €</span>
                   </div>
@@ -183,15 +190,39 @@ export default function ResidentView() {
                         .map((m) => (
                           <tr key={m.id}>
                             <td>{monthLabel(m.month)}</td>
-                            <td className="text-right">{m.elevator_fee.toFixed(2)}</td>
-                            <td className="text-right">{m.elevator_power.toFixed(2)}</td>
-                            <td className="text-right">{m.general_power.toFixed(2)}</td>
-                            <td className="text-right">{m.fund_ro.toFixed(2)}</td>
-                            <td className="text-right">{m.intercom.toFixed(2)}</td>
-                            <td className="text-right">{m.manager_fee.toFixed(2)}</td>
-                            <td className="text-right font-bold">{m.total_amount.toFixed(2)}</td>
+                            {[
+                              'elevator_fee',
+                              'elevator_power',
+                              'general_power',
+                              'fund_ro',
+                              'intercom',
+                              'manager_fee'
+                            ].map(field => (
+                              <td
+                                key={field}
+                                className={`text-right ${m.status === 'paid' ||
+                                  m.partial_payments?.some(p => p.fee_type === field)
+                                  ? 'resident-paid-fee'
+                                  : ''
+                                  }`}
+                              >
+                                {Number(m[field]).toFixed(2)}
+                              </td>
+                            ))}
+                            <td className="text-right font-bold">
+                              {Number(m.total_amount).toFixed(2)}
+                              {m.status === 'partial' && (
+                                <span className="resident-partial-balance">
+                                  Ост. {Number(m.remaining_amount).toFixed(2)}
+                                </span>
+                              )}
+                            </td>
                             <td className={`status-${m.status}`}>
-                              {m.status === 'paid' ? 'Плат.' : 'Непл.'}
+                              {m.status === 'paid'
+                                ? 'Плат.'
+                                : m.status === 'partial'
+                                  ? 'Част.'
+                                  : 'Непл.'}
                             </td>
                           </tr>
                         ))}

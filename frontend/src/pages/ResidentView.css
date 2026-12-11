@@ -171,6 +171,33 @@
   padding-right: 66px;
 }
 
+/* Платени пера */
+.resident-payments-table td.resident-paid-fee {
+  color: #216e39;
+  font-weight: 400;
+}
+
+/* Остатък при частично плащане */
+.resident-payments-table .resident-partial-balance {
+  display: block;
+  color: #97610a;
+  font-size: 0.95rem;
+  font-weight: 400;
+  margin-top: 0.15rem;
+  white-space: nowrap;
+}
+
+/* Статус при частично плащане */
+.resident-payments-table td.status-partial {
+  color: #97610a;
+  font-weight: 600;
+}
+
+/* Единна височина на редовете в двете таблици */
+.resident-payments-table tbody tr {
+  height: 58px;
+}
+
 @media (max-width: 918px) {
   .resident-payments-table td.text-right {
     padding-right: 20px;

@@ -319,6 +319,32 @@
   margin-bottom: 1.2rem;
 }
 
+/* Напълно платени апартаменти */
+.bulk-modal .bulk-status-paid {
+  background: #e8f5e9;
+  border-color: #b8d9bf;
+  cursor: not-allowed;
+}
+
+/* Частично платени апартаменти */
+.bulk-modal .bulk-status-partial {
+  background: #fff3df;
+  border-color: #dfc295;
+  cursor: not-allowed;
+}
+
+/* Апартаменти без начислено задължение */
+.bulk-modal .bulk-status-missing {
+  background: #eeeeee;
+  border-color: #dddddd;
+  cursor: not-allowed;
+}
+
+/* Неактивни отметки */
+.bulk-modal input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+
 @media (max-width: 750px) {
   .bulk-view-toggle {
     display: none;

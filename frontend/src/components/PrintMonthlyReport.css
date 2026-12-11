@@ -227,7 +227,7 @@
   .print-area-monthly {
     position: absolute;
     left: 0;
-    top: 0;
+    top: 5mm;
     width: 100%;
     padding: 8mm 15mm;
     background: white;
@@ -261,6 +261,21 @@
   .report-subtitle {
     font-size: 14pt;
     margin: 4mm 0 2mm 0;
+  }
+
+  /* Намалено разстояние преди Каса 1 */
+  .report-subtitle.kasa1 {
+    margin-top: 1mm;
+  }
+
+  /* Намалено разстояние преди Каса 2 и неплатените */
+  .report-subtitle.kasa2,
+  .report-subtitle:not(.kasa1):not(.kasa2) {
+    margin-top: 7mm !important;
+  }
+
+  .report-section.report-spaced-lines p:last-child {
+    margin-bottom: 0;
   }
 
   .report-table {

@@ -1,0 +1,165 @@
+.modal-content.partial-payment-modal {
+  width: 100%;
+  min-width: 550px;
+  max-width: 620px;
+  max-height: 94vh;
+  overflow: hidden;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+}
+
+.partial-payment-modal .modal-header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: transparent;
+}
+
+.partial-payment-modal .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  font-size: 1rem;
+  padding-left: 2.6rem;
+  padding-right: 2.8rem;
+}
+
+.partial-payment-modal .modal-close {
+  margin-right: 0.8rem;
+}
+
+.partial-payment-modal h2 {
+  text-align: center;
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+  background: #e8f0f7;
+  color: #34495e;
+  padding: 0.65rem;
+  border-radius: 6px;
+}
+
+.partial-payment-apartment-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.partial-payment-modal h4 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.partial-payment-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 1rem;
+}
+
+.partial-payment-table th,
+.partial-payment-table td {
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.partial-payment-table th {
+  background: #2c3e50;
+  color: #fff;
+  text-align: left;
+}
+
+.partial-payment-table th:first-child {
+  border-top-left-radius: 8px;
+}
+
+.partial-payment-table th:last-child {
+  border-top-right-radius: 8px;
+}
+
+.partial-payment-table th:nth-child(2),
+.partial-payment-table td:nth-child(2) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.partial-payment-table th:last-child,
+.partial-payment-table td:last-child {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.partial-payment-table label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.partial-payment-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #398557;
+  cursor: pointer;
+}
+
+.partial-payment-table input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
+.partial-payment-paid {
+  color: #398557;
+  font-weight: 600;
+}
+
+.partial-payment-remaining {
+  color: #b7791f;
+  font-weight: 600;
+}
+
+.partial-payment-hint {
+  color: #666;
+  font-size: 1rem;
+  margin: 0.75rem 0;
+}
+
+.partial-payment-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #ddd;
+}
+
+.partial-payment-totals>div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+
+.partial-payment-totals>div:last-child {
+  background: #eef4f8;
+  border-radius: 6px;
+}
+
+.partial-payment-totals strong {
+  font-size: 1.2rem;
+}
+
+.partial-payment-info {
+  background: #eef2f5;
+  color: #526c80;
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-size: 1rem;
+}
+
+.partial-payment-error {
+  color: #c0392b;
+  font-size: 1rem;
+}

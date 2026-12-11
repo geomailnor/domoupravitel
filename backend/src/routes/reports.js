@@ -5,144 +5,6 @@ import { requireAuth, requireAdmin } from '../jwt.js';
 
 const router = express.Router();
 
-// GET /api/reports/apartment/:number – индивидуална бележка
-router.get('/apartment/:number', requireAuth, requireAdmin, async (req, res) => {
-  const number = parseInt(req.params.number, 10);
-
-  if (!number || number < 1 || number > 90) {
-    return res.status(400).json({ error: 'Невалиден номер на апартамент (1-90)' });
-  }
-
-  try {
-    // 1. Намери апартамента
-    const aptResult = await pool.query(
-      'SELECT id, number, floor, owner_name, phone FROM apartments WHERE number = $1',
-      [number]
-    );
-
-    if (!aptResult.rows[0]) {
-      return res.status(404).json({ error: 'Апартаментът не е намерен' });
-    }
-
-    const apartment = aptResult.rows[0];
-
-    // 2. Вземи start_month и monthly_fee от block_params
-    const settingsResult = await pool.query(
-      "SELECT name, value FROM block_params WHERE name IN ('start_month', 'monthly_fee')"
-    );
-
-    const settings = {};
-    settingsResult.rows.forEach(r => {
-      settings[r.name] = r.value;
-    });
-
-    const startMonth = settings.start_month;
-    const monthlyFee = parseFloat(settings.monthly_fee) || 7;
-
-    // 3. Определи периода
-    const now = new Date();
-    let currentYear = now.getFullYear();
-    let currentMonth = now.getMonth() + 1 - 1;  // ← предишен месец
-
-    if (currentMonth === 0) {
-      currentMonth = 12;
-      currentYear -= 1;
-    }
-
-    const currentMonthStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
-
-    const from = req.query.from || startMonth || currentMonthStr;
-    const to = req.query.to || currentMonthStr;
-
-    // 4. Вземи плащанията за периода
-    const paymentsResult = await pool.query(`
-      SELECT id, month, amount, type, description, status, confirmed_at
-      FROM payments
-      WHERE ap_id = $1 AND month >= $2 AND month <= $3
-      ORDER BY month DESC
-    `, [apartment.id, from, to]);
-
-    const payments = paymentsResult.rows;
-
-    // 5. Изчисли summary
-
-    // 5.1. Платени месечни (за общата платена сума)
-    const paidMonthly = payments.filter(p => p.type === 'monthly' && p.status === 'paid');
-    const totalPaid = paidMonthly.reduce((sum, p) => sum + parseFloat(p.amount), 0);
-
-    // 5.2. Частично неплатени месечни
-    const partialMonthly = payments.filter(p => p.type === 'monthly' && p.status === 'partial');
-    const partialMonthlySum = partialMonthly.reduce((sum, p) => sum + parseFloat(p.amount), 0);
-    const partialMonthlyDue = partialMonthly.length * monthlyFee - partialMonthlySum;
-
-    // 5.3. Неплатени доп. разходи (type = 'other')
-    const unpaidOther = payments.filter(p => p.type === 'other' && p.status === 'unpaid');
-    const unpaidOtherSum = unpaidOther.reduce((sum, p) => sum + parseFloat(p.amount), 0);
-
-    // 5.4. Генерирай всички месеци в диапазона
-    const dueMonths = [];
-    let [year, month] = from.split('-').map(Number);
-    const [toYear, toMonth] = to.split('-').map(Number);
-
-    while (year < toYear || (year === toYear && month <= toMonth)) {
-      dueMonths.push(`${year}-${String(month).padStart(2, '0')}`);
-      month++;
-      if (month > 12) {
-        month = 1;
-        year++;
-      }
-    }
-
-    // 5.5. Месеци с paid или partial → не са напълно неплатени
-    const paidOrPartialSet = new Set(
-      payments
-        .filter(p => p.type === 'monthly' && (p.status === 'paid' || p.status === 'partial'))
-        .map(p => p.month)
-    );
-
-    const unpaidMonths = dueMonths.filter(m => !paidOrPartialSet.has(m));
-    const unpaidMonthsDue = unpaidMonths.length * monthlyFee;
-
-    // 5.6. Общо дължимо
-    const amountDue = unpaidMonthsDue + partialMonthlyDue + unpaidOtherSum;
-
-    res.json({
-      apartment: {
-        number: apartment.number,
-        floor: apartment.floor,
-        owner_name: apartment.owner_name,
-        phone: apartment.phone,
-      },
-      period: { from, to },
-      payments,
-      summary: {
-        // Платени месечни (само monthly + paid)
-        paid_monthly: paidMonthly.length,
-        paid_monthly_sum: totalPaid.toFixed(2),
-
-        // Неплатени месечни (monthly + unpaid)
-        unpaid_months: unpaidMonths.length,
-        unpaid_months_due: unpaidMonthsDue.toFixed(2),
-
-        // Частично неплатени (monthly + partial)
-        partial_months: partialMonthly.length,
-        partial_months_due: partialMonthlyDue.toFixed(2),
-
-        // Неплатени доп. разходи (other + unpaid)
-        unpaid_other: unpaidOther.length,
-        unpaid_other_due: unpaidOtherSum.toFixed(2),
-
-        // Общо дължимо за периода
-        total_unpaid: amountDue.toFixed(2),
-        monthly_fee: monthlyFee.toFixed(2),
-      },
-    });
-
-  } catch (error) {
-    console.error('Грешка при генериране на бележка:', error);
-    res.status(500).json({ error: 'Сървърна грешка' });
-  }
-});
 // GET /api/reports/monthly?month=YYYY-MM – общ отчет за месец (К1 и К2)
 router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
   const { month } = req.query;
@@ -168,25 +30,46 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
       SELECT 
         COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE status = 'paid')::int AS paid,
+        COUNT(*) FILTER (WHERE status = 'partial')::int AS partial,
         COUNT(*) FILTER (WHERE status = 'unpaid')::int AS unpaid
       FROM monthly_charges
       WHERE month = $1
     `, [month]);
     const stats = statsRes.rows[0];
 
-    // 3. Месечни такси (приходи) за месеца (само платени)
+    // 3. Месечни приходи от пълни и частични плащания
     const monthlyRes = await pool.query(`
-      SELECT 
-        SUM(elevator_fee)::numeric AS elevator_fee,
-        SUM(elevator_power)::numeric AS elevator_power,
-        SUM(general_power)::numeric AS general_power,
-        SUM(fund_ro)::numeric AS fund_ro,
-        SUM(intercom)::numeric AS intercom,
-        SUM(manager_fee)::numeric AS manager_fee,
-        SUM(total_amount)::numeric AS total
-      FROM monthly_charges
-      WHERE month = $1 AND status = 'paid'
-    `, [month]);
+      WITH collected_fees AS (
+        SELECT f.fee_type, f.amount
+        FROM monthly_charges m
+        CROSS JOIN LATERAL (
+          VALUES
+            ('elevator_fee', m.elevator_fee),
+            ('elevator_power', m.elevator_power),
+            ('general_power', m.general_power),
+            ('fund_ro', m.fund_ro),
+            ('intercom', m.intercom),
+            ('manager_fee', m.manager_fee)
+        ) AS f(fee_type, amount)
+        WHERE m.month = $1 AND m.status = 'paid'
+
+        UNION ALL
+
+        SELECT p.fee_type, p.amount
+        FROM partial_payments p
+        JOIN monthly_charges m ON m.id = p.charge_id
+        WHERE m.month = $1 AND m.status = 'partial'
+      )
+      SELECT
+        SUM(amount) FILTER (WHERE fee_type = 'elevator_fee') AS elevator_fee,
+        SUM(amount) FILTER (WHERE fee_type = 'elevator_power') AS elevator_power,
+        SUM(amount) FILTER (WHERE fee_type = 'general_power') AS general_power,
+        SUM(amount) FILTER (WHERE fee_type = 'fund_ro') AS fund_ro,
+        SUM(amount) FILTER (WHERE fee_type = 'intercom') AS intercom,
+        SUM(amount) FILTER (WHERE fee_type = 'manager_fee') AS manager_fee,
+        SUM(amount) AS total
+      FROM collected_fees
+      `, [month]);
     const m = monthlyRes.rows[0];
 
     // Приходи К1 (без фонд Р.О.)
@@ -305,14 +188,34 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
     let prevBalanceK2 = openingBalanceK2;
 
     if (prevMonthStr >= startMonth) {
-      // Приходи К1 от началото до предходния месец
+      // Приходи К1 и К2 от началото до предходния месец
       const prevMonthlyRes = await pool.query(`
-        SELECT 
-          SUM(elevator_fee + elevator_power + general_power + intercom + manager_fee)::numeric AS k1_income,
-          SUM(fund_ro)::numeric AS k2_income
-        FROM monthly_charges
-        WHERE month >= $1 AND month <= $2 AND status = 'paid'
-      `, [startMonth, prevMonthStr]);
+            WITH collected_income AS (
+              SELECT
+                elevator_fee + elevator_power + general_power
+                  + intercom + manager_fee AS k1_income,
+                fund_ro AS k2_income
+              FROM monthly_charges
+              WHERE month >= $1 AND month <= $2
+                AND status = 'paid'
+
+              UNION ALL
+
+              SELECT
+                CASE WHEN p.fee_type <> 'fund_ro'
+                  THEN p.amount ELSE 0 END AS k1_income,
+                CASE WHEN p.fee_type = 'fund_ro'
+                  THEN p.amount ELSE 0 END AS k2_income
+              FROM partial_payments p
+              JOIN monthly_charges m ON m.id = p.charge_id
+              WHERE m.month >= $1 AND m.month <= $2
+                AND m.status = 'partial'
+            )
+            SELECT
+              SUM(k1_income)::numeric AS k1_income,
+              SUM(k2_income)::numeric AS k2_income
+            FROM collected_income
+          `, [startMonth, prevMonthStr]);
 
       const prevK1Income = parseFloat(prevMonthlyRes.rows[0]?.k1_income) || 0;
       const prevK2Income = parseFloat(prevMonthlyRes.rows[0]?.k2_income) || 0;
@@ -356,14 +259,28 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
     const currentBalanceK1 = prevBalanceK1 + k1Income.total - totalExpensesK1;
     const currentBalanceK2 = prevBalanceK2 + k2IncomeFund + k2IncomeOther + manualIncome - totalExpensesK2;
 
-    // 9. Неплатени (за информация)
+    // 9. Неплатени и оставащи задължения
     const unpaidRes = await pool.query(`
-      SELECT 
-        SUM(total_amount)::numeric AS monthly,
-        (SELECT SUM(amount) FROM payments WHERE type = 'other' AND status = 'unpaid' AND month = $1)::numeric AS other
-      FROM monthly_charges
-      WHERE month = $1 AND status = 'unpaid'
-    `, [month]);
+        SELECT
+          SUM(
+            m.total_amount - COALESCE(pp.paid_amount, 0)
+          )::numeric AS monthly,
+          (
+            SELECT SUM(amount)
+            FROM payments
+            WHERE type = 'other'
+              AND status = 'unpaid'
+              AND month = $1
+          )::numeric AS other
+        FROM monthly_charges m
+        LEFT JOIN LATERAL (
+          SELECT SUM(p.amount) AS paid_amount
+          FROM partial_payments p
+          WHERE p.charge_id = m.id
+        ) pp ON true
+        WHERE m.month = $1
+          AND m.status IN ('unpaid', 'partial')
+      `, [month]);
     const unpaidMonthly = parseFloat(unpaidRes.rows[0]?.monthly) || 0;
     const unpaidOther = parseFloat(unpaidRes.rows[0]?.other) || 0;
 
@@ -374,6 +291,7 @@ router.get('/monthly', requireAuth, requireAdmin, async (req, res) => {
       stats: {
         total: stats.total,
         paid: stats.paid,
+        partial: stats.partial,
         unpaid: stats.unpaid,
       },
       k1: {

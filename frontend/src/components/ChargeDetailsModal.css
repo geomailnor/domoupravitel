@@ -725,3 +725,57 @@
   min-width: 0;
   width: 100%;
 }
+
+/* Частични плащания в историята */
+
+.charge-details-modal .history-partial-payment-btn {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.charge-details-modal .history-partial-payment-btn:hover:not(:disabled) {
+  background: transparent;
+  color: #2980b9;
+  text-decoration: underline;
+}
+
+.charge-details-modal .history-partial-payment-btn:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.charge-details-modal .history-partial-balance {
+  display: block;
+  color: #97610a;
+  font-size: 0.95rem;
+  font-weight: 400;
+  white-space: nowrap;
+  margin-top: 0.15rem;
+}
+
+/* Статус на частично платено задължение */
+.charge-details-modal .status-btn.partial {
+  background: #97610a;
+  color: #fff;
+}
+
+.charge-details-modal .status-btn.partial:hover {
+  background: #805108;
+}
+
+/* Платени пера в историята */
+.charge-details-modal .history-paid-fee {
+  color: #216e39;
+  font-weight: 400;
+}
+
+.charge-details-modal .payments-table td.history-month-label {
+  white-space: pre;
+}

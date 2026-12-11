@@ -108,7 +108,18 @@
   padding-top: 3mm;
   border-top: 1px solid #ccc;
   display: flex;
-  gap: 8mm;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.receipt-details p {
+  margin: 1.5mm 0;
+}
+
+.receipt-details p:last-child {
+  margin-left: auto;
+  text-align: right;
+  min-width: 55mm;
 }
 
 .amount-line {
@@ -118,7 +129,7 @@
 }
 
 .receipt-date {
-  margin-top: 4mm;
+  margin-top: 8mm;
   font-size: 14pt;
 }
 

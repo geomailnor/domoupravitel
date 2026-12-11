@@ -54,7 +54,7 @@ export default function EditableCell({
     return (
       <span
         className="disabled-cell-value"
-        title="Задължението е платено. За редакция първо го маркирайте като неплатено."
+        title="За промяна първо отменете плащането или частичните плащания."
         style={{
           display: 'inline-block',
           width: '100%',

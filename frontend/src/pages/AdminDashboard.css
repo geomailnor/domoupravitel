@@ -164,6 +164,12 @@
   white-space: nowrap;
 }
 
+/* Намален вертикален padding при частично плащане */
+.apartments-table td:has(.partial-payment-balance) {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
 .apartments-table tbody tr:nth-child(even) {
   background: #f0f2f5;
 }
@@ -833,6 +839,46 @@
   flex: 1;
   text-align: center;
   margin-left: 0;
+}
+
+/* Частични плащания в основната таблица */
+
+.admin-dashboard .partial-payment-btn {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.admin-dashboard .partial-payment-btn:hover {
+  background: transparent;
+  color: #2980b9;
+  text-decoration: underline;
+}
+
+.admin-dashboard .partial-payment-balance {
+  display: block;
+  color: #b7791f;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-top: 0.15rem;
+}
+
+.admin-dashboard .owner-cell.partial-name {
+  color: #97610a;
+}
+
+/* Платено отделно перо */
+.admin-dashboard .paid-fee-cell .disabled-cell-value {
+  color: #216e39;
+  font-weight: 400;
+  opacity: 1;
 }
 
 @keyframes fadeInTable {

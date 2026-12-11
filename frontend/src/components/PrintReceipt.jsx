@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import './PrintReceipt.css';
 
-export default function PrintReceipt({ apartment, month, amount, onClose }) {
+export default function PrintReceipt({ apartment, month, amount, status, onClose }) {
   const currentYear = new Date().getFullYear();
   const modalRef = useRef(null);
   useFocusTrap(modalRef, true);
@@ -26,7 +26,11 @@ export default function PrintReceipt({ apartment, month, amount, onClose }) {
       <div className="print-area">
         <div className="receipt">
           <h2 className="receipt-title">РАЗПИСКА</h2>
-          <p className="receipt-subtitle">за платена месечна такса</p>
+          <p className="receipt-subtitle">
+            {status === 'partial'
+              ? 'за частично платена месечна такса'
+              : 'за платена месечна такса'}
+          </p>
           <p className="receipt-block">блок "Зора"</p>
 
           <div className="receipt-info">

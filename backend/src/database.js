@@ -46,7 +46,9 @@ async function createTables() {
         intercom              NUMERIC(10,2) NOT NULL DEFAULT 0.00,
         manager_fee           NUMERIC(10,2) NOT NULL DEFAULT 0.00,
         total_amount          NUMERIC(10,2) NOT NULL DEFAULT 0.00,
-        status                VARCHAR(15) NOT NULL DEFAULT 'unpaid',
+        status                VARCHAR(15) NOT NULL DEFAULT 'unpaid'
+                      CONSTRAINT monthly_charges_status_check
+                      CHECK (status IN ('unpaid', 'partial', 'paid')),
         paid_at               TIMESTAMPTZ,
         created_at            TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(ap_id, month)
@@ -124,6 +126,27 @@ async function createTables() {
     updated_at           TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
+    // 9. partial_payments (частични месечни плащания)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS partial_payments (
+        id        SERIAL PRIMARY KEY,
+        charge_id INTEGER NOT NULL
+                  REFERENCES monthly_charges(id) ON DELETE CASCADE,
+        fee_type  VARCHAR(30) NOT NULL
+                  CHECK (fee_type IN (
+                    'elevator_fee',
+                    'elevator_power',
+                    'general_power',
+                    'fund_ro',
+                    'intercom',
+                    'manager_fee'
+                  )),
+        amount    NUMERIC(10,2) NOT NULL
+                  CHECK (amount > 0 AND amount <= 99999999.99),
+        paid_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (charge_id, fee_type)
+      );
+    `);
     // Индекси
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_payments_apartment ON payments(ap_id);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_payments_month ON payments(month);`);
