@@ -91,15 +91,18 @@
   /* Тъмносин текст */
 }
 
-.report-month {
-  text-align: center;
-  font-size: 18pt;
-  margin: 0 0 8mm 0;
-  font-weight: 600;
-  background-color: #f0f4f8;
-  /* Лек фон за месеца */
-  padding: 2mm;
-  border-radius: 5px;
+/* Статистика в две колони */
+.report-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2rem;
+  row-gap: 0.3rem;
+  margin: 4mm 0;
+}
+
+.report-stats-grid p {
+  margin: 0;
+  line-height: 1.5;
 }
 
 .report-subtitle {
@@ -253,9 +256,9 @@
     margin-bottom: 2mm;
   }
 
-  .report-month {
-    font-size: 16pt;
-    margin-bottom: 5mm;
+  .report-stats-grid {
+    margin: 3mm 0;
+    row-gap: 1mm;
   }
 
   .report-subtitle {

@@ -159,14 +159,15 @@ export default function PrintMonthlyReport({ month, onClose }) {
 
       <div className="modal-content monthly-report-content print-area-monthly">
         <div className="modal-body">
-          <h2 className="report-title">МЕСЕЧЕН ОТЧЕТ за блока</h2>
-          <p className="report-month">{monthLabel(data.month)}</p>
+          <h2 className="report-title">
+            Месечен отчет за {monthLabel(data.month).toUpperCase()}
+          </h2>
 
           {/* Статистика */}
-          <div className="report-section report-spaced-lines">
+          <div className="report-section report-stats-grid">
             <p><strong>Общо апартаменти:</strong> {data.stats.total}</p>
-            <p><strong>Напълно платили:</strong> {data.stats.paid}</p>
             <p><strong>Частично платили:</strong> {data.stats.partial ?? 0}</p>
+            <p><strong>Напълно платили:</strong> {data.stats.paid}</p>
             <p><strong>Неплатили:</strong> {data.stats.unpaid}</p>
           </div>
 
