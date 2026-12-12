@@ -241,16 +241,40 @@ export default function AdminDashboard() {
     return totals;
   };
   const calculatePaidTotals = () => {
-    return filteredCharges.reduce((acc, charge) => ({
-      total_amount: acc.total_amount + (
-        charge.status === 'paid'
-          ? Number(charge.total_amount || 0)
-          : charge.status === 'partial'
-            ? Number(charge.paid_amount || 0)
-            : 0
-      )
-    }), { total_amount: 0 });
+    const totals = {
+      elevator_fee: 0,
+      elevator_power: 0,
+      general_power: 0,
+      fund_ro: 0,
+      intercom: 0,
+      manager_fee: 0,
+      total_amount: 0
+    };
+
+    filteredCharges.forEach(charge => {
+      if (charge.status === 'paid') {
+        Object.keys(totals).forEach(field => {
+          totals[field] += Number(charge[field] || 0);
+        });
+      } else if (charge.status === 'partial') {
+        charge.partial_payments?.forEach(payment => {
+          if (
+            payment.fee_type !== 'total_amount' &&
+            Object.hasOwn(totals, payment.fee_type)
+          ) {
+            const amount = Number(payment.amount || 0);
+
+            totals[payment.fee_type] += amount;
+            totals.total_amount += amount;
+          }
+        });
+      }
+    });
+
+    return totals;
   };
+  const unpaidTotals = calculateTotals();
+  const paidTotals = calculatePaidTotals();
 
   return (
     <div className="dashboard admin-dashboard">
@@ -593,7 +617,10 @@ export default function AdminDashboard() {
               </tbody>
               <tfoot>
                 <tr className="totals-row">
-                  <td colSpan="4" className="totals-label">Общо (за плащане):</td>
+                  <td colSpan="4" className="totals-label">
+                    Общо (за плащане):
+                  </td>
+
                   {[
                     'elevator_fee',
                     'elevator_power',
@@ -603,23 +630,42 @@ export default function AdminDashboard() {
                     'manager_fee',
                     'total_amount'
                   ].map(field => {
-                    const amount = calculateTotals()[field].toFixed(2);
+                    const amount = unpaidTotals[field].toFixed(2);
 
                     return (
                       <td key={field} className="text-right font-bold">
-                        {amount !== '0.00' ? amount : ''}
+                        {amount !== '0.00' ? amount : '—'}
                       </td>
                     );
                   })}
+
                   <td></td>
                   <td></td>
                 </tr>
 
                 <tr className="totals-row paid-row">
-                  <td colSpan="10" className="paid-label">Реално платено:</td>
-                  <td className="text-right font-bold paid-amount">
-                    {calculatePaidTotals().total_amount.toFixed(2)}
+                  <td colSpan="4" className="totals-label paid-label">
+                    Реално платено:
                   </td>
+
+                  {[
+                    'elevator_fee',
+                    'elevator_power',
+                    'general_power',
+                    'fund_ro',
+                    'intercom',
+                    'manager_fee',
+                    'total_amount'
+                  ].map(field => {
+                    const amount = paidTotals[field].toFixed(2);
+
+                    return (
+                      <td key={field} className="text-right font-bold paid-amount">
+                        {amount !== '0.00' ? amount : '—'}
+                      </td>
+                    );
+                  })}
+
                   <td></td>
                   <td></td>
                 </tr>

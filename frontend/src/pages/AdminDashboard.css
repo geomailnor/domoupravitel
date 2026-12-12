@@ -609,12 +609,6 @@
   padding-right: 18px;
 }
 
-/* Числото в реда "Реално платено" */
-.apartments-table tfoot tr.paid-row td:nth-child(2) {
-  padding-left: 0;
-  padding-right: 22px;
-}
-
 /* 3-та клетка (Асанс. ток) */
 .apartments-table tfoot tr td:nth-child(3) {
   padding-left: 0;
