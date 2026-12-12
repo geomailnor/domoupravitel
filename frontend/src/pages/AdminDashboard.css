@@ -530,6 +530,13 @@
   animation: fadeInTable 0.6s ease-in-out;
 }
 
+/* Залепващ хедър на основната административна таблица */
+@media (min-width: 1167px) {
+  .admin-dashboard main>.table-wrapper {
+    overflow: visible;
+  }
+}
+
 /* Стил за самото поле – използваме класа от модала */
 .editable-input {
   width: 100%;
