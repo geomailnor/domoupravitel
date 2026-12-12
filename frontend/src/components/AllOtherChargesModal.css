@@ -1,6 +1,7 @@
 .all-other-modal-content {
   min-width: 780px;
   max-width: 900px;
+  scrollbar-gutter: stable;
 }
 
 .modal-content h2.all-other-title {

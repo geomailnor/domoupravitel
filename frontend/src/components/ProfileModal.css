@@ -4,6 +4,7 @@
   height: auto;
   max-height: 92vh;
   animation: fadeIn 0.4s ease-out;
+  scrollbar-gutter: stable;
 }
 
 .profile-modal .modal-actions {
