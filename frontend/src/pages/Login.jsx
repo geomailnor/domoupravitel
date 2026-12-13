@@ -6,6 +6,7 @@ import oko1 from '../assets/oko1.png';
 import oko2 from '../assets/oko2.png';
 import domo from '../assets/domo.webp';
 import ForgotPasswordModal from '../components/ForgotPasswordModal.jsx';
+import { IS_DEMO } from '../democonfig.js';
 import './Login.css';
 
 export default function Login() {
@@ -90,6 +91,9 @@ export default function Login() {
         <div className="login-logo">
           <img src={domo} alt="Домоуправител" />
         </div>
+        {IS_DEMO && (
+          <div className="demo-version">Демо версия</div>
+        )}
         <h2>Вход в системата</h2>
 
         <div className="role-tabs">

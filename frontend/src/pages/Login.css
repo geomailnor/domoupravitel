@@ -28,6 +28,14 @@
   height: auto;
 }
 
+.demo-version {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: #607d8b;
+  margin-bottom: 0.3rem;
+}
+
 .login-container h2 {
   text-align: center;
   color: #7f8c8d;
