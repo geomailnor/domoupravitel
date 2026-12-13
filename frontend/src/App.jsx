@@ -1,10 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster, ToastBar, toast } from 'react-hot-toast';
 import { useAuth } from './useAuth.js';
 import Login from './pages/Login.jsx';
-import AdminDashboard from './pages/AdminDashboard.jsx';
-import ResidentView from './pages/ResidentView.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import Spinner from './components/Spinner.jsx';
+
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'));
+const ResidentView = lazy(() => import('./pages/ResidentView.jsx'));
 
 export default function App() {
   const { user, token } = useAuth();
@@ -52,50 +55,52 @@ export default function App() {
           </ToastBar>
         )}
       </Toaster>
-      <Routes>
-        {/* Публичен route – login */}
-        <Route
-          path="/login"
-          element={
-            token && user
-              ? <Navigate to={user.role === 'admin' ? '/admin' : '/resident'} replace />
-              : <Login />
-          }
-        />
+      <Suspense fallback={<Spinner />}>
+        <Routes>
+          {/* Публичен route – login */}
+          <Route
+            path="/login"
+            element={
+              token && user
+                ? <Navigate to={user.role === 'admin' ? '/admin' : '/resident'} replace />
+                : <Login />
+            }
+          />
 
-        {/* Защитен – само админ */}
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute requireAdmin>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
+          {/* Защитен – само админ */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Защитен – живущ */}
-        <Route
-          path="/resident"
-          element={
-            <ProtectedRoute requireResident>
-              <ResidentView />
-            </ProtectedRoute>
-          }
-        />
+          {/* Защитен – живущ */}
+          <Route
+            path="/resident"
+            element={
+              <ProtectedRoute requireResident>
+                <ResidentView />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Root – пренасочване според състоянието */}
-        <Route
-          path="/"
-          element={
-            token && user
-              ? <Navigate to={user.role === 'admin' ? '/admin' : '/resident'} replace />
-              : <Navigate to="/login" replace />
-          }
-        />
+          {/* Root – пренасочване според състоянието */}
+          <Route
+            path="/"
+            element={
+              token && user
+                ? <Navigate to={user.role === 'admin' ? '/admin' : '/resident'} replace />
+                : <Navigate to="/login" replace />
+            }
+          />
 
-        {/* Всичко друго → login */}
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+          {/* Всичко друго → login */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </Suspense>
     </>
   );
 }

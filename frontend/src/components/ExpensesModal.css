@@ -6,6 +6,14 @@
   scrollbar-gutter: stable;
 }
 
+.expenses-body h2.expenses-title {
+  color: #c0392b;
+}
+
+.expenses-body .expenses-month-badge {
+  color: #2c3e50;
+}
+
 /* Полета (Начално салдо и форма) */
 .expenses-form-row {
   display: flex;

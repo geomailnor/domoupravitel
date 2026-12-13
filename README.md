@@ -316,7 +316,7 @@ frontend/src/
 ├── main.jsx
 ├── useAuth.js
 ├── assets/
-│   ├── domo.png
+│   ├── domo.webp
 │   ├── oko1.png
 │   ├── oko2.png
 │   └── README.md

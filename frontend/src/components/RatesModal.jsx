@@ -244,6 +244,7 @@ export default function RatesModal({ onClose, onSaved }) {
         aria-labelledby="rates-modal-title"
       >
         <div className="modal-header">
+          <h2 id="rates-modal-title">Управление на тарифите</h2>
           <button
             type="button"
             className="modal-close"
@@ -257,7 +258,6 @@ export default function RatesModal({ onClose, onSaved }) {
         </div>
 
         <div className="modal-body">
-          <h2 id="rates-modal-title">Управление на тарифите</h2>
 
           <div className="rates-tabs">
             <button

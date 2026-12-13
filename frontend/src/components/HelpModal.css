@@ -6,6 +6,28 @@
   animation: fadeIn 0.4s ease-out;
 }
 
+.help-modal .modal-header {
+  background-color: #e5f5ff;
+  align-items: center;
+  justify-content: center;
+  position: sticky;
+  padding: 0.75rem 2.5rem;
+}
+
+.help-modal .help-modal-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #2c3e50;
+  text-align: center;
+}
+
+.help-modal .modal-close {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+}
+
 .help-modal .modal-actions {
   margin-top: 0.5rem;
 }
@@ -109,7 +131,6 @@
 
 .help-content-wrapper {
   position: relative;
-  border-top: 2px solid #e0e6ed;
   border-bottom: 2px solid #e0e6ed;
   margin-bottom: 1rem;
 }

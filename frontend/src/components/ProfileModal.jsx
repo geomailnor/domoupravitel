@@ -211,11 +211,11 @@ export default function ProfileModal({ onClose }) {
     <div className="modal-overlay">
       <div className="modal-content profile-modal" ref={modalRef}>
         <div className="modal-header">
+          <h2>Профил</h2>
           <button className="modal-close" onClick={onClose}>×</button>
         </div>
 
         <div className="modal-body">
-          <h2>Профил</h2>
           <p className="modal-subtitle">Управление на вашия акаунт</p>
 
           <div className="profile-tabs">

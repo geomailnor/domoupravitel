@@ -228,11 +228,11 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
     <div className="modal-overlay">
       <div className="modal-content bulk-modal" ref={modalRef}>
         <div className="modal-header">
+          <h2>⚡ Бързо въвеждане</h2>
           <button className="modal-close" onClick={onClose}>×</button>
         </div>
 
         <div className="modal-body">
-          <h2>⚡ Бързо въвеждане</h2>
 
           <div className="profile-tabs">
             <button

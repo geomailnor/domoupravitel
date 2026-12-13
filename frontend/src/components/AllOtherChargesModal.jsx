@@ -150,9 +150,6 @@ export default function AllOtherChargesModal({ currentMonth, onClose }) {
     <div className="modal-overlay">
       <div className="modal-content all-other-modal-content" ref={modalRef}>
         <div className="modal-header">
-          <button className="modal-close" onClick={onClose}>×</button>
-        </div>
-        <div className="modal-body">
           <h2 className="all-other-title">
             {filterMonth
               ? `Допълнителни такси за ${monthLabel(filterMonth)}`
@@ -160,6 +157,9 @@ export default function AllOtherChargesModal({ currentMonth, onClose }) {
             {filterStatus === 'paid' && ' (платени)'}
             {filterStatus === 'unpaid' && ' (неплатени)'}
           </h2>
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-body">
 
           <div className="filters-row" style={{ marginBottom: '1rem' }}>
             <select

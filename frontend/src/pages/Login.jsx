@@ -4,7 +4,7 @@ import api from '../api.js';
 import { useAuth } from '../useAuth.js';
 import oko1 from '../assets/oko1.png';
 import oko2 from '../assets/oko2.png';
-import domo from '../assets/domo.png';
+import domo from '../assets/domo.webp';
 import ForgotPasswordModal from '../components/ForgotPasswordModal.jsx';
 import './Login.css';
 

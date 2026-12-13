@@ -23,6 +23,9 @@ export default function HelpModal({ onClose }) {
     <div className="modal-overlay">
       <div className="modal-content help-modal" ref={modalRef}>
         <div className="modal-header">
+          <h2 className="help-modal-title">
+            Информация за работа с програмата
+          </h2>
           <button className="modal-close" onClick={onClose}>×</button>
         </div>
 

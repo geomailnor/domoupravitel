@@ -4,8 +4,26 @@
   scrollbar-gutter: stable;
 }
 
-.modal-content h2.all-other-title {
-  margin-bottom: 1.4rem;
+.all-other-modal-content .modal-header {
+  background-color: #e5f5ff;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0.75rem 2.5rem;
+}
+
+.all-other-modal-content .modal-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #2c3e50;
+  text-align: center;
+}
+
+.all-other-modal-content .modal-close {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
 }
 
 .all-other-table {

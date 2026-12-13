@@ -1,3 +1,11 @@
+.manual-incomes-body h2.expenses-title {
+  color: #27834e;
+}
+
+.manual-incomes-body .manual-incomes-month-badge {
+  color: #2c3e50;
+}
+
 /* Стилове за таблицата в ManualIncomesModal */
 .manual-incomes-table {
   width: 100%;

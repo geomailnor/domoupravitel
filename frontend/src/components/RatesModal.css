@@ -10,12 +10,31 @@
   animation: fadeIn 0.4s ease-out;
 }
 
+.rates-modal .modal-header {
+  background-color: #e5f5ff;
+  align-items: center;
+  justify-content: center;
+  position: sticky;
+  padding: 0.75rem 2.5rem;
+}
+
+.rates-modal .modal-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #2c3e50;
+  text-align: center;
+}
+
 .rates-modal .modal-body {
   padding-bottom: 1.5rem;
 }
 
 .rates-modal .modal-close {
   background: #f0f2f5;
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
 }
 
 .rates-modal .modal-close:hover {
