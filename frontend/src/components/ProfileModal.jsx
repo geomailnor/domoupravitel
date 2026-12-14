@@ -4,22 +4,11 @@ import api from '../api.js';
 import { useAuth } from '../useAuth.js';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useScrollLock } from '../hooks/useScrollLock.js';
+import { COMMON_QUESTIONS } from '../securityQuestions.js';
 import Spinner from './Spinner.jsx';
 import oko1 from '../assets/oko1.png';
 import oko2 from '../assets/oko2.png';
 import './ProfileModal.css';
-
-const COMMON_QUESTIONS = [
-  'Име на първото ми домашно животно',
-  'Любим актьор',
-  'Любим певец',
-  'Име на първия ми учител',
-  'Любим град',
-  'Любимо ястие',
-  'Име на най-добрия ми приятел от детството',
-  'Марка на първата ми кола',
-  'Любим футболен отбор',
-];
 
 export default function ProfileModal({ onClose }) {
   const { user, token, login } = useAuth();

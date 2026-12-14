@@ -3,19 +3,8 @@ import toast from 'react-hot-toast';
 import api from '../api.js';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useScrollLock } from '../hooks/useScrollLock.js';
+import { COMMON_QUESTIONS } from '../securityQuestions.js';
 import './SetupQuestionModal.css';
-
-const COMMON_QUESTIONS = [
-  'Име на първото ми домашно животно',
-  'Любим актьор',
-  'Любим певец',
-  'Име на първия ми учител',
-  'Любим град',
-  'Любимо ястие',
-  'Име на най-добрия ми приятел от детството',
-  'Марка на първата ми кола',
-  'Любим футболен отбор',
-];
 
 export default function SetupQuestionModal({ onComplete }) {
   // 1. Избираме първия въпрос по подразбиране
