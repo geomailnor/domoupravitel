@@ -1,6 +1,7 @@
 /* Стилове за страница Login */
 .login-page {
   min-height: 100vh;
+  box-sizing: border-box;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -222,5 +223,12 @@
   .login-logo img {
     width: 240px;
     height: auto;
+  }
+}
+
+@media (max-height: 650px) {
+  .login-page {
+    padding-top: 0.8rem;
+    padding-bottom: 0.5rem;
   }
 }
