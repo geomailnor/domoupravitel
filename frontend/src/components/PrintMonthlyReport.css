@@ -140,9 +140,13 @@
   font-size: 1rem;
 }
 
+
 .report-table td {
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px dashed #ddd;
+  padding: 0.2rem 0.3rem;
+}
+
+.report-table .total-row td {
+  padding-top: 0.3rem;
 }
 
 .report-table .indent {
@@ -274,7 +278,7 @@
   /* Намалено разстояние преди Каса 2 и неплатените */
   .report-subtitle.kasa2,
   .report-subtitle:not(.kasa1):not(.kasa2) {
-    margin-top: 7mm !important;
+    margin-top: 6mm !important;
   }
 
   .report-section.report-spaced-lines p:last-child {
@@ -283,6 +287,7 @@
 
   .report-table {
     font-size: 12pt;
+    margin-bottom: 0.8rem;
   }
 
   .report-table td {
