@@ -234,9 +234,9 @@
   .print-area-monthly {
     position: absolute;
     left: 0;
-    top: 2mm;
+    top: 0;
     width: 100%;
-    padding: 8mm 15mm;
+    padding: 5mm 15mm 8mm;
     background: white;
   }
 
