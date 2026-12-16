@@ -1,6 +1,6 @@
 /* Стилове за AdminDashboard */
 .admin-dashboard {
-  min-width: 770px;
+  min-width: 790px;
 }
 
 .main-header {
@@ -530,11 +530,45 @@
   animation: fadeInTable 0.6s ease-in-out;
 }
 
-/* Залепващ хедър на основната административна таблица */
-@media (min-width: 1167px) {
-  .admin-dashboard main>.table-wrapper {
-    overflow: visible;
-  }
+/* Катинар за редактиране на месечните начисления */
+.month-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-left: 2px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.month-lock-btn.locked {
+  color: #5d6d7e;
+}
+
+.month-lock-btn.unlocked {
+  color: #27834e;
+}
+
+.month-lock-btn.temporarily-unlocked {
+  color: #c0392b;
+}
+
+.month-lock-btn.locked:hover {
+  background: #f0f2f5;
+}
+
+.month-lock-btn.temporarily-unlocked:hover {
+  background: #fdecea;
+}
+
+.month-lock-btn.unlocked {
+  cursor: default;
 }
 
 /* Стил за самото поле – използваме класа от модала */
@@ -707,6 +741,7 @@
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   font-weight: 500;
   line-height: 1.5;
+  white-space: nowrap;
 }
 
 .table-title-row {
@@ -882,6 +917,11 @@
   opacity: 1;
 }
 
+/* Запазваме нормалния цвят на неплатените начисления при заключен месец */
+.apartments-table.month-locked tr[data-charge-status="unpaid"] .disabled-cell-value {
+  color: #333;
+}
+
 @keyframes fadeInTable {
   from {
     opacity: 0;
@@ -922,6 +962,13 @@
 
   .apartments-table tfoot tr td:nth-child(8) {
     padding-right: 20px !important;
+  }
+}
+
+/* Залепващ хедър на основната административна таблица */
+@media (min-width: 1167px) {
+  .admin-dashboard main>.table-wrapper {
+    overflow: visible;
   }
 }
 

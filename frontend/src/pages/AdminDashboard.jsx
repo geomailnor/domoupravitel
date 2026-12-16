@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useScrollLock } from '../hooks/useScrollLock.js';
 import toast from 'react-hot-toast';
 import api from '../api.js';
 import { useAuth } from '../useAuth.js';
@@ -18,6 +19,7 @@ import ManualIncomesModal from '../components/ManualIncomesModal.jsx';
 import RatesModal from '../components/RatesModal.jsx';
 import ResidentsModal from '../components/ResidentsModal.jsx';
 import PartialPaymentModal from '../components/PartialPaymentModal.jsx';
+import ConfirmModal from '../components/ConfirmModal.jsx';
 import './Dashboard.css';
 import './AdminDashboard.css';
 
@@ -49,9 +51,18 @@ export default function AdminDashboard() {
   const [showProfile, setShowProfile] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showRatesModal, setShowRatesModal] = useState(false);
-  // const todayMonth = new Date().toISOString().slice(0, 7);
-  // const isPastMonth = currentMonth < todayMonth;
-  // const isBeforeStartMonth = startMonth ? currentMonth < startMonth : false;
+  const now = new Date();
+  const todayMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const isPastMonth = currentMonth < todayMonth;
+  const [unlockedMonth, setUnlockedMonth] = useState(null);
+  const [showUnlockConfirm, setShowUnlockConfirm] = useState(false);
+  useScrollLock(showUnlockConfirm);
+  const isMonthLocked = isPastMonth && unlockedMonth !== currentMonth;
+  const monthLockTitle = !isPastMonth
+    ? 'Редакцията е разрешена'
+    : isMonthLocked
+      ? 'Отключи за редактиране'
+      : 'Заключи редактирането';
   const [unpaidOthers, setUnpaidOthers] = useState([]);
   const [showExpensesModal, setShowExpensesModal] = useState(false);
   const [showAllOther, setShowAllOther] = useState(false);
@@ -59,7 +70,15 @@ export default function AdminDashboard() {
   const [showSetupQuestion, setShowSetupQuestion] = useState(
     () => localStorage.getItem('domoupravitel_needs_question') === 'true'
   );
+  const handleMonthLock = () => {
+    if (!isPastMonth) return;
 
+    if (isMonthLocked) {
+      setShowUnlockConfirm(true);
+    } else {
+      setUnlockedMonth(null);
+    }
+  };
   // Зареждане на начисленията, настройките и тарифите
   const loadDashboardData = useCallback(async (isActive = () => true) => {
     try {
@@ -161,6 +180,11 @@ export default function AdminDashboard() {
 
   // Инлайн запазване на промяна
   const handleInlineSave = async (chargeId, field, newValue) => {
+    if (isMonthLocked && field !== 'owner_name') {
+      toast.error('Месецът е заключен за редактиране!');
+      return;
+    }
+
     const oldCharges = [...charges];
     setCharges((prev) =>
       prev.map((c) => (c.charge_id === chargeId ? { ...c, [field]: newValue } : c))
@@ -322,6 +346,7 @@ export default function AdminDashboard() {
                   const newMonth = (parseInt(newYear) === currentYear)
                     ? currentMonth.split('-')[1]
                     : '01';
+                  setUnlockedMonth(null);
                   setCurrentMonth(`${newYear}-${newMonth}`);
                 }}
                 className="year-selector"
@@ -342,6 +367,7 @@ export default function AdminDashboard() {
                 value={currentMonth.split('-')[1]}
                 onChange={(e) => {
                   const currentYear = currentMonth.split('-')[0];
+                  setUnlockedMonth(null);
                   setCurrentMonth(`${currentYear}-${e.target.value}`);
                 }}
                 className="month-selector-input"
@@ -422,7 +448,42 @@ export default function AdminDashboard() {
         {!loading && (
           <div className="table-title-row">
             <h3 className="current-month-title">
-              Таблица за <span className="highlighted-month"><strong>{monthLabel(currentMonth)}</strong></span>
+              Таблица за <span className="highlighted-month">
+                <strong>{monthLabel(currentMonth)}</strong>
+              </span>
+
+              <button
+                type="button"
+                className={`month-lock-btn ${!isPastMonth
+                  ? 'unlocked'
+                  : isMonthLocked
+                    ? 'locked'
+                    : 'temporarily-unlocked'}`}
+                title={monthLockTitle}
+                aria-label={monthLockTitle}
+                aria-disabled={!isPastMonth}
+                onClick={handleMonthLock}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="26"
+                  height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d={isMonthLocked
+                    ? 'M7 11V7a5 5 0 0 1 10 0v4'
+                    : 'M7 11V7a5 5 0 0 1 9-3'}
+                  />
+                  <path d="M12 15v2" />
+                </svg>
+              </button>
             </h3>
             <div className="title-buttons-group">
               <button
@@ -445,7 +506,7 @@ export default function AdminDashboard() {
         ) : (
 
           <div className="table-wrapper">
-            <table className="apartments-table">
+            <table className={`apartments-table ${isMonthLocked ? 'month-locked' : ''}`}>
               <thead>
                 <tr>
                   <th>Ет.</th>
@@ -465,7 +526,7 @@ export default function AdminDashboard() {
               </thead>
               <tbody>
                 {filteredCharges.map((charge) => (
-                  <tr key={charge.charge_id}>
+                  <tr key={charge.charge_id} data-charge-status={charge.status}>
                     <td>{charge.floor}</td>
                     <td><strong>{charge.ap_number}</strong></td>
                     <td
@@ -486,6 +547,7 @@ export default function AdminDashboard() {
                         className="residents-edit-btn"
                         onClick={() => setSelectedResidentsCharge(charge)}
                         disabled={
+                          isMonthLocked ||
                           charge.status === 'paid' ||
                           charge.status === 'partial' ||
                           charge.month < '2026-05' ||
@@ -493,13 +555,15 @@ export default function AdminDashboard() {
                           !rates
                         }
                         title={
-                          charge.status === 'paid'
-                            ? 'Задължението е платено!'
-                            : charge.status === 'partial'
-                              ? 'Задължението е частично платено!'
-                              : charge.month < '2026-05'
-                                ? 'Броят на живущите не може да се редактира за този месец!'
-                                : 'Промяна на броя живущи'
+                          isMonthLocked
+                            ? 'Месецът е заключен за редактиране!'
+                            : charge.status === 'paid'
+                              ? 'Задължението е платено!'
+                              : charge.status === 'partial'
+                                ? 'Задължението е частично платено!'
+                                : charge.month < '2026-05'
+                                  ? 'Броят на живущите не може да се редактира за този месец!'
+                                  : 'Промяна на броя живущи'
                         }
                       >
                         {charge.residents_count}
@@ -509,7 +573,11 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.elevator_fee).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_fee', val)}
-                        disabled={charge.status === 'paid' || charge.status === 'partial'}
+                        disabled={
+                          isMonthLocked ||
+                          charge.status === 'paid' ||
+                          charge.status === 'partial'
+                        }
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('elevator_fee_rate', [1, 2, 3, 4])}
@@ -520,7 +588,11 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.elevator_power).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_power', val)}
-                        disabled={charge.status === 'paid' || charge.status === 'partial'}
+                        disabled={
+                          isMonthLocked ||
+                          charge.status === 'paid' ||
+                          charge.status === 'partial'
+                        }
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('elevator_power_rate', [1, 2, 3, 4])}
@@ -532,7 +604,11 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.general_power).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'general_power', val)}
-                        disabled={charge.status === 'paid' || charge.status === 'partial'}
+                        disabled={
+                          isMonthLocked ||
+                          charge.status === 'paid' ||
+                          charge.status === 'partial'
+                        }
                         isNumeric={true}
                         align="right"
                         requireDoubleClick={true}
@@ -545,7 +621,11 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.fund_ro).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'fund_ro', val)}
-                        disabled={charge.status === 'paid' || charge.status === 'partial'}
+                        disabled={
+                          isMonthLocked ||
+                          charge.status === 'paid' ||
+                          charge.status === 'partial'
+                        }
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('fund_ro_rate')}
@@ -557,7 +637,11 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.intercom).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'intercom', val)}
-                        disabled={charge.status === 'paid' || charge.status === 'partial'}
+                        disabled={
+                          isMonthLocked ||
+                          charge.status === 'paid' ||
+                          charge.status === 'partial'
+                        }
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions('intercom_rate', [0, 1])}
@@ -569,7 +653,11 @@ export default function AdminDashboard() {
                       <EditableCell
                         value={Number(charge.manager_fee).toFixed(2)}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
-                        disabled={charge.status === 'paid' || charge.status === 'partial'}
+                        disabled={
+                          isMonthLocked ||
+                          charge.status === 'paid' ||
+                          charge.status === 'partial'
+                        }
                         isNumeric={true}
                         align="right"
                         suggestions={getRateSuggestions(
@@ -673,7 +761,28 @@ export default function AdminDashboard() {
             </table>
           </div>
         )}
-
+        {showUnlockConfirm && (
+          <ConfirmModal
+            title="Отключване за редактиране"
+            message={
+              <>
+                Желаете ли да разрешите редактирането на месечните
+                начисления за <strong>{monthLabel(currentMonth)}</strong>?
+                <br /><br />
+                За въвеждане на плащания не е необходимо
+                да отключвате месеца.
+              </>
+            }
+            confirmText="Отключи"
+            cancelText="Отказ"
+            confirmColor="primary"
+            onConfirm={() => {
+              setUnlockedMonth(currentMonth);
+              setShowUnlockConfirm(false);
+            }}
+            onCancel={() => setShowUnlockConfirm(false)}
+          />
+        )}
         {selectedCharge && (
           <ChargeDetailsModal
             apartment={selectedCharge}

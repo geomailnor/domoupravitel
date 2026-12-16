@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 
-export function useScrollLock() {
+export function useScrollLock(enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
+
     const scrollY = window.scrollY;
     document.body.style.overflow = 'hidden';
     document.body.style.position = 'fixed';
@@ -15,5 +17,5 @@ export function useScrollLock() {
       document.body.style.width = '';
       window.scrollTo(0, scrollY);
     };
-  }, []);
+  }, [enabled]);
 }
