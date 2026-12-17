@@ -153,7 +153,7 @@
 .expenses-modal-content .expenses-table th:nth-child(1) {
   font-family: inherit;
   font-size: inherit;
-  width: 14%;
+  width: 17%;
 }
 
 .expenses-modal-content .expenses-table th:nth-child(2) {
@@ -167,7 +167,7 @@
 }
 
 .expenses-modal-content .expenses-table th:nth-child(4) {
-  width: 19%;
+  width: 21%;
   text-align: center;
 }
 
@@ -177,12 +177,12 @@
 }
 
 .expenses-modal-content .expenses-table th:nth-child(6) {
-  width: 13%;
+  width: 10%;
   text-align: center;
 }
 
 .expenses-modal-content .expenses-table th:nth-child(7) {
-  width: 11%;
+  width: 9%;
   text-align: center;
 }
 

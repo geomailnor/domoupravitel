@@ -322,7 +322,7 @@ export default function ExpensesModal({ onClose, month }) {
                             <th>Каса</th>
                             <th>Категор.</th>
                             <th>Описание</th>
-                            <th>Редакция</th>
+                            <th>Редакц.</th>
                             <th>Изтрий</th>
                           </tr>
                         </thead>
