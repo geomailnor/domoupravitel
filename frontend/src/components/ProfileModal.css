@@ -23,12 +23,6 @@
   text-align: center;
 }
 
-.profile-modal .modal-close {
-  position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
-}
-
 .profile-modal .modal-actions {
   margin-top: 0.75rem;
 }

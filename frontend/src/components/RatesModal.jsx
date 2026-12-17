@@ -243,8 +243,7 @@ export default function RatesModal({ onClose, onSaved }) {
         aria-modal="true"
         aria-labelledby="rates-modal-title"
       >
-        <div className="modal-header">
-          <h2 id="rates-modal-title">Управление на тарифите</h2>
+        <div className="modal-close-anchor">
           <button
             type="button"
             className="modal-close"
@@ -255,6 +254,10 @@ export default function RatesModal({ onClose, onSaved }) {
           >
             ×
           </button>
+        </div>
+
+        <div className="modal-header">
+          <h2 id="rates-modal-title">Управление на тарифите</h2>
         </div>
 
         <div className="modal-body">
@@ -446,7 +449,16 @@ export default function RatesModal({ onClose, onSaved }) {
                   </div>
                 );
               })}
-
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  onClick={onClose}
+                  disabled={saving}
+                >
+                  Затвори
+                </button>
+              </div>
             </div>
           )}
 

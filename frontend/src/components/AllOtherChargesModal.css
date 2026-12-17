@@ -20,12 +20,6 @@
   text-align: center;
 }
 
-.all-other-modal-content .modal-close {
-  position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
-}
-
 .all-other-table {
   min-width: 690px;
 }

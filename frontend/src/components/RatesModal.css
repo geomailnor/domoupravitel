@@ -14,7 +14,7 @@
   background-color: #e5f5ff;
   align-items: center;
   justify-content: center;
-  position: sticky;
+  position: relative;
   padding: 0.75rem 2.5rem;
 }
 
@@ -273,9 +273,9 @@
 
 .rates-period-note {
   padding: 0.6rem 0.75rem;
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: #7f8c8d;
-  background: #f8f9fa;
+  background: white;
 }
 
 /* Маркиране на променените тарифи */

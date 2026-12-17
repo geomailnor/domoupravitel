@@ -22,12 +22,6 @@
   text-align: center;
 }
 
-.bulk-modal .modal-close {
-  position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
-}
-
 .bulk-modal .save-btn {
   min-width: 200px;
 }

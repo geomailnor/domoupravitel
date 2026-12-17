@@ -199,9 +199,11 @@ export default function ProfileModal({ onClose }) {
   return (
     <div className="modal-overlay">
       <div className="modal-content profile-modal" ref={modalRef}>
+        <div className="modal-close-anchor">
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
         <div className="modal-header">
           <h2>Профил</h2>
-          <button className="modal-close" onClick={onClose}>×</button>
         </div>
 
         <div className="modal-body">
