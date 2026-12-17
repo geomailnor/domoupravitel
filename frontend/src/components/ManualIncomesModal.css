@@ -24,6 +24,10 @@
   text-align: left;
 }
 
+.manual-incomes-table tbody td:nth-child(1) {
+  font-family: 'Consolas', 'Courier New', monospace;
+}
+
 /* Колона 2: Сума (13%) */
 .manual-incomes-table th:nth-child(2) {
   width: 13%;
@@ -118,6 +122,18 @@
 .manual-incomes-table .delete-other-btn:hover {
   background: #b8daf2;
   transform: scale(1.1);
+}
+
+/* Сумарен ред на приходите */
+.manual-incomes-table tfoot tr {
+  height: 44px;
+  background: #e8f4f8;
+  font-weight: 600;
+  color: #216e39;
+}
+
+.manual-incomes-table tfoot td {
+  white-space: nowrap;
 }
 
 .manual-incomes-body {

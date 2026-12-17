@@ -206,7 +206,7 @@ export default function ManualIncomesModal({ onClose, month }) {
                             <th>Сума</th>
                             <th>Категория</th>
                             <th>Описание</th>
-                            <th>Редакция</th>
+                            <th>Редакц.</th>
                             <th>Изтрий</th>
                           </tr>
                         </thead>
@@ -215,7 +215,7 @@ export default function ManualIncomesModal({ onClose, month }) {
                             <tr key={inc.id}>
                               <td>
                                 {inc.date
-                                  ? new Date(`${inc.date}T00:00:00`).toLocaleDateString('bg-BG')
+                                  ? new Date(`${inc.date}T00:00:00`).toLocaleDateString('bg-BG').replace(/\s*г\.$/, '')
                                   : monthLabel(inc.month)}
                               </td>
                               <td className="text-right expense-row">{parseFloat(inc.amount).toFixed(2)} €</td>
@@ -245,6 +245,17 @@ export default function ManualIncomesModal({ onClose, month }) {
                             </tr>
                           ))}
                         </tbody>
+                        <tfoot>
+                          <tr>
+                            <td>Общо:</td>
+                            <td>
+                              {incomes.reduce(
+                                (sum, inc) => sum + Number(inc.amount), 0
+                              ).toFixed(2)} €
+                            </td>
+                            <td colSpan={4}></td>
+                          </tr>
+                        </tfoot>
                       </table>
                     )}
                   </>

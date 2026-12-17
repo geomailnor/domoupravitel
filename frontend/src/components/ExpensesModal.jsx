@@ -356,6 +356,17 @@ export default function ExpensesModal({ onClose, month }) {
                             </tr>
                           ))}
                         </tbody>
+                        <tfoot>
+                          <tr>
+                            <td>Общо:</td>
+                            <td>
+                              {expenses.reduce(
+                                (sum, e) => sum + Number(e.amount), 0
+                              ).toFixed(2)} €
+                            </td>
+                            <td colSpan={5}></td>
+                          </tr>
+                        </tfoot>
                       </table>
                     )}
                   </>

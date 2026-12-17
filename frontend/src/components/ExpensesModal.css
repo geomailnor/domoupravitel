@@ -217,6 +217,18 @@
   transform: scale(1.1);
 }
 
+/* Сумарен ред на разходите */
+.expenses-table tfoot tr {
+  height: 44px;
+  background: #e8f4f8;
+  font-weight: 600;
+  color: #a93226;
+}
+
+.expenses-table tfoot td {
+  white-space: nowrap;
+}
+
 .expenses-add-form {
   margin-top: 1rem;
   min-width: 694px;
