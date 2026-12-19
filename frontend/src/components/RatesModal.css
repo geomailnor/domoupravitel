@@ -305,3 +305,9 @@
 .rates-history-table thead tr {
   height: 36px;
 }
+
+.rates-validation-error {
+  color: #c0392b;
+  margin: 0.75rem 0;
+  font-size: 0.95rem;
+}

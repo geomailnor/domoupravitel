@@ -20,6 +20,7 @@ export default function ChargeDetailsModal({
   onClose,
   onUpdate,
   onOpenPartialPayment,
+  onOpenMessages,
   initialScrollTop = 0
 }) {
   const [history, setHistory] = useState({ monthly: [], other: [] });
@@ -53,8 +54,10 @@ export default function ChargeDetailsModal({
   useFocusTrap(modalRef, !showResetConfirm && !deleteOtherConfirm && !statusConfirm && !monthlyStatusConfirm);
   useScrollLock();
   const handleAddOther = async () => {
-    if (!newOther.amount || parseFloat(newOther.amount) <= 0) {
-      toast.error('Моля, въведете валидна сума');
+    const amount = Number(newOther.amount);
+
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 9999.99) {
+      toast.error('Въведете сума от 0.01 до 9999.99 €');
       return;
     }
     if (!newOther.description.trim()) {
@@ -301,11 +304,50 @@ export default function ChargeDetailsModal({
   return (
     <div className="modal-overlay">
       <div className="modal-content charge-details-modal" ref={modalRef}>
-        <div className="modal-header">
-          <button className="modal-close" onClick={onClose}>×</button>
+        <div className="modal-close-anchor">
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            aria-label="Затвори"
+          >
+            ×
+          </button>
         </div>
-        <div className="modal-body">
+
+        <div className="modal-header">
           <h2>Апартамент {apartment.ap_number || apartment.number}</h2>
+
+          <button
+            type="button"
+            onClick={() => onOpenMessages(
+              apartmentData,
+              modalRef.current?.scrollTop || 0
+            )}
+            disabled={!apartmentData}
+            className="details-messages-btn"
+            title="Съобщение до апартамента"
+            aria-label="Съобщение до апартамента"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 6 9 7 9-7" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="modal-body">
           <p className="modal-subtitle">Етаж {apartment.floor}</p>
 
           {/* Информация */}
@@ -444,6 +486,7 @@ export default function ChargeDetailsModal({
                             value={o.amount.toFixed(2)}
                             onSave={(val) => handleEditOther(o.id, 'amount', val)}
                             isNumeric={true}
+                            maxAmount={9999.99}
                             align="right"
                           />
                         </td>

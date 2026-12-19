@@ -3,6 +3,7 @@ import express from 'express';
 import pool from '../db.js';
 import { requireAuth, requireAdmin } from '../jwt.js';
 import { getRatesForMonth } from '../utils/rates.js';
+import { isValidAmount } from '../utils/validation.js';
 
 const router = express.Router();
 
@@ -79,6 +80,11 @@ router.put('/', requireAuth, requireAdmin, async (req, res) => {
 
     const field = keys[0];
     const value = req.body[field];
+    if (!isValidAmount(value, 99999.99)) {
+      return res.status(400).json({
+        error: 'Началното салдо трябва да бъде от 0 до 99999.99 €.'
+      });
+    }
 
     await pool.query(
       `INSERT INTO block_params (name, value) VALUES ($1, $2)

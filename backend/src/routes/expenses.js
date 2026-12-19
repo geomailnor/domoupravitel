@@ -2,6 +2,7 @@
 import express from 'express';
 import pool from '../db.js';
 import { requireAuth, requireAdmin } from '../jwt.js';
+import { isValidAmount } from '../utils/validation.js';
 
 const router = express.Router();
 async function isMonthInvalid(month) {
@@ -127,8 +128,10 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
   }
 
   const amountNum = Number(amount);
-  if (!Number.isFinite(amountNum) || amountNum <= 0) {
-    return res.status(400).json({ error: 'Невалидна сума' });
+  if (!isValidAmount(amount, 99999.99) || amountNum <= 0) {
+    return res.status(400).json({
+      error: 'Въведете сума от 0.01 до 99999.99 € с до два десетични знака.'
+    });
   }
 
   const allowedTypes = ['cleaning', 'elevator', 'water', 'door', 'intercom', 'electricity', 'other'];
@@ -198,8 +201,10 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   let amountNum;
   if (amount !== undefined) {
     amountNum = Number(amount);
-    if (!Number.isFinite(amountNum) || amountNum <= 0) {
-      return res.status(400).json({ error: 'Невалидна сума' });
+    if (!isValidAmount(amount, 99999.99) || amountNum <= 0) {
+      return res.status(400).json({
+        error: 'Въведете сума от 0.01 до 99999.99 € с до два десетични знака.'
+      });
     }
   }
 

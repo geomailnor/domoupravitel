@@ -735,6 +735,43 @@
   max-width: 825px;
 }
 
+.charge-details-modal .modal-header {
+  background-color: #e5f5ff;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 0.5rem 2.5rem;
+}
+
+.charge-details-modal .modal-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.details-messages-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #34495e;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.2s, color 0.2s;
+}
+
+.details-messages-btn:hover {
+  background: #d3eaf8;
+  color: #2980b9;
+}
+
 .charge-details-modal .payments-table {
   min-width: 0;
   width: 100%;

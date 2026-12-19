@@ -119,3 +119,14 @@ button {
     transform: scale(1);
   }
 }
+
+/* Плавно избледняване на информацията за катинара */
+@keyframes monthLockFadeOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

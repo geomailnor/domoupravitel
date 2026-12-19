@@ -1,4 +1,5 @@
 import { useState, useId } from 'react';
+import toast from 'react-hot-toast';
 
 export default function EditableCell({
   value,
@@ -8,7 +9,8 @@ export default function EditableCell({
   isNumeric = false,
   align = 'left',
   requireDoubleClick = false,
-  suggestions = null
+  suggestions = null,
+  maxAmount = Infinity
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [localValue, setLocalValue] = useState(value);
@@ -37,7 +39,11 @@ export default function EditableCell({
         setLocalValue(value);
         return;
       }
-
+      if (numericValue > maxAmount) {
+        toast.error(`Максималната допустима сума е ${maxAmount.toFixed(2)} €`);
+        setLocalValue(value);
+        return;
+      }
       if (numericValue !== Number(value)) {
         onSave(numericValue.toFixed(2));
       }

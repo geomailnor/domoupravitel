@@ -120,7 +120,7 @@ export default function RatesModal({ onClose, onSaved }) {
     return /^\d*(\.\d{0,2})?$/.test(rawValue) &&
       Number.isFinite(value) &&
       value >= 0 &&
-      value <= 99999999.99;
+      value <= 99.99;
   };
 
   // Проверка дали всички тарифи са валидни
@@ -359,7 +359,11 @@ export default function RatesModal({ onClose, onSaved }) {
                   </tbody>
                 </table>
               </div>
-
+              {!allRatesValid && (
+                <p className="rates-validation-error">
+                  Въведете тарифи от 0 до 99.99 €.
+                </p>
+              )}
               <div className="rates-warning">
                 <strong>Внимание!</strong>
                 <p>

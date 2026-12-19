@@ -605,7 +605,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       !isValidResidentsCount(residents_count)
     ) {
       return res.status(400).json({
-        error: 'Броят на живущите трябва да бъде цяло неотрицателно число!'
+        error: 'Броят на живущите трябва да бъде число от 0 до 9!'
       });
     }
     // Проверка на избраните такси за преизчисляване
@@ -651,10 +651,10 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     for (const field of amountFields) {
       if (
         req.body[field] !== undefined &&
-        !isValidAmount(req.body[field])
+        !isValidAmount(req.body[field], 99.99)
       ) {
         return res.status(400).json({
-          error: 'Невалидна сума! Въведете неотрицателно число с до два десетични знака.'
+          error: 'Въведете сума от 0 до 99.99 € с до два десетични знака.'
         });
       }
     }

@@ -57,7 +57,7 @@ export default function ResidentsModal({
     /^\d+$/.test(newResidents) &&
     Number.isSafeInteger(count) &&
     count >= 0 &&
-    count <= 2147483647;
+    count <= 9;
 
   // Стандартен брой плащащи асансьор
   const elevatorPayers = charge.default_pays_elevator
@@ -196,13 +196,13 @@ export default function ResidentsModal({
                   id="new-residents"
                   type="text"
                   inputMode="numeric"
-                  maxLength={10}
                   value={newResidents}
                   disabled={saving}
                   autoFocus
+                  title="Допустим брой живущи: от 0 до 9"
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => {
-                    if (/^\d*$/.test(e.target.value)) {
+                    if (/^[0-9]?$/.test(e.target.value)) {
                       setNewResidents(e.target.value);
                     }
                   }}

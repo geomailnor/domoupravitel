@@ -108,9 +108,10 @@ export default function ManualIncomesModal({ onClose, month }) {
       toast.error('Датата трябва да бъде в избрания месец');
       return;
     }
-    const num = parseFloat(formData.amount);
-    if (isNaN(num) || num <= 0) {
-      toast.error('Въведете валидна сума');
+    const num = Number(formData.amount);
+
+    if (!Number.isFinite(num) || num <= 0 || num > 99999.99) {
+      toast.error('Въведете сума от 0.01 до 99999.99 €');
       return;
     }
     if (formData.category === 'other' && !formData.description.trim()) {

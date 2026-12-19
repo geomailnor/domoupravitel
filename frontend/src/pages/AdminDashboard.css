@@ -536,7 +536,7 @@
   align-items: center;
   justify-content: center;
   vertical-align: middle;
-  margin-left: 2px;
+  margin-left: 15px;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -567,8 +567,8 @@
   background: #fdecea;
 }
 
-.month-lock-btn.unlocked {
-  cursor: default;
+.month-lock-btn.unlocked:hover {
+  background: #e5f5ec;
 }
 
 /* Стил за самото поле – използваме класа от модала */
@@ -760,6 +760,27 @@
 
 .table-title-row .current-month-title {
   margin: 0;
+}
+
+/* Бутон за общи съобщения */
+.messages-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #34495e;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.messages-btn:hover {
+  background: #e5f5ff;
+  color: #2980b9;
 }
 
 .all-other-btn {
@@ -1000,6 +1021,18 @@
   }
 }
 
+@media (max-width: 900px) {
+  .action-buttons-group {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .bulk-btn,
+  .expenses-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
 
 @media (max-width: 870px) {
   .main-header {
@@ -1023,7 +1056,7 @@
     width: 165px;
   }
 
-  .action-buttons-group {
+  /* .action-buttons-group {
     flex-basis: 100%;
     justify-content: center;
   }
@@ -1032,9 +1065,8 @@
   .bulk-btn,
   .expenses-btn {
     flex: 1;
-    /* Всеки заема равно място */
     justify-content: center;
-  }
+  } */
 
   .filters-row {
     justify-content: center;
@@ -1053,7 +1085,14 @@
   }
 
   .table-title-row {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.75rem;
     margin-bottom: 1.25rem;
+  }
+
+  .title-buttons-group {
+    justify-content: center;
   }
 }
 

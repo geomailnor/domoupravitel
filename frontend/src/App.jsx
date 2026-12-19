@@ -37,7 +37,17 @@ export default function App() {
         }}
       >
         {(t) => (
-          <ToastBar toast={t}>
+          <ToastBar
+            toast={t}
+            style={
+              t.id === 'month-lock-info' && !t.visible
+                ? {
+                  ...t.style,
+                  animation: 'monthLockFadeOut 1.5s ease-out forwards'
+                }
+                : undefined
+            }
+          >
             {({ icon, message }) => (
               <>
                 {icon}

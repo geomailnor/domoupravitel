@@ -39,7 +39,7 @@ function isValidRate(value) {
     typeof value === 'number' &&
     Number.isFinite(value) &&
     value >= 0 &&
-    value <= 99999999.99 &&
+    value <= 99.99 &&
     Math.abs(value * 100 - Math.round(value * 100)) < 0.000001
   );
 }
@@ -103,7 +103,7 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
   for (const field of rateFields) {
     if (!isValidRate(req.body[field])) {
       return res.status(400).json({
-        error: `Невалидна стойност за тарифата: ${field}`
+        error: 'Въведете тарифи от 0 до 99.99 € с.'
       });
     }
   }

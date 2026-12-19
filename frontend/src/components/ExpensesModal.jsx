@@ -30,6 +30,23 @@ export default function ExpensesModal({ onClose, month }) {
   const [startMonth, setStartMonth] = useState(null);
   const modalRef = useRef(null);
 
+  const balanceK1Ref = useRef(null);
+  const balanceK2Ref = useRef(null);
+
+  useEffect(() => {
+    if (isEditingK1) {
+      balanceK1Ref.current?.focus();
+      balanceK1Ref.current?.select();
+    }
+  }, [isEditingK1]);
+
+  useEffect(() => {
+    if (isEditingK2) {
+      balanceK2Ref.current?.focus();
+      balanceK2Ref.current?.select();
+    }
+  }, [isEditingK2]);
+
   useFocusTrap(modalRef, !deleteConfirm);
   useScrollLock();
   const getDefaultDate = () => {
@@ -122,9 +139,10 @@ export default function ExpensesModal({ onClose, month }) {
       toast.error('Датата трябва да бъде в избрания месец');
       return;
     }
-    const num = parseFloat(formData.amount);
-    if (isNaN(num) || num <= 0) {
-      toast.error('Въведете валидна сума');
+    const num = Number(formData.amount);
+
+    if (!Number.isFinite(num) || num <= 0 || num > 99999.99) {
+      toast.error('Въведете сума от 0.01 до 99999.99 €');
       return;
     }
     if (formData.category === 'other' && !formData.description.trim()) {
@@ -185,9 +203,19 @@ export default function ExpensesModal({ onClose, month }) {
 
   // Помощна функция за запазване на салдо
   const saveBalance = async (field, value, original, setOriginal, setEditing, setChanged, setBalance) => {
-    const num = parseFloat(value);
-    if (isNaN(num)) {
-      setBalance('0.00');
+    const num = Number(value);
+
+    if (
+      String(value).trim() === '' ||
+      !/^\d*(\.\d{0,2})?$/.test(String(value).trim()) ||
+      !Number.isFinite(num) ||
+      num < 0 ||
+      num > 99999.99
+    ) {
+      toast.error('Въведете начално салдо от 0 до 99999.99 €');
+      setBalance(original);
+      setEditing(false);
+      setChanged(false);
       return;
     }
     const formatted = num.toFixed(2);
@@ -256,6 +284,7 @@ export default function ExpensesModal({ onClose, month }) {
                             <input
                               type="text"
                               inputMode="decimal"
+                              ref={balanceK1Ref}
                               value={openingBalanceK1}
                               disabled={!isEditingK1}
                               onChange={(e) => {
@@ -286,6 +315,7 @@ export default function ExpensesModal({ onClose, month }) {
                             <input
                               type="text"
                               inputMode="decimal"
+                              ref={balanceK2Ref}
                               value={openingBalanceK2}
                               disabled={!isEditingK2}
                               onChange={(e) => {

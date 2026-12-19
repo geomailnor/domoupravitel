@@ -20,6 +20,7 @@ import RatesModal from '../components/RatesModal.jsx';
 import ResidentsModal from '../components/ResidentsModal.jsx';
 import PartialPaymentModal from '../components/PartialPaymentModal.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import MessagesModal from '../components/MessagesModal.jsx';
 import './Dashboard.css';
 import './AdminDashboard.css';
 
@@ -38,6 +39,8 @@ export default function AdminDashboard() {
   const [detailsScrollTop, setDetailsScrollTop] = useState(0);
   const [startMonth, setStartMonth] = useState('');
   const [rates, setRates] = useState(null);
+  const [showMessages, setShowMessages] = useState(false);
+  const [messageApartment, setMessageApartment] = useState(null);
 
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date();
@@ -71,7 +74,22 @@ export default function AdminDashboard() {
     () => localStorage.getItem('domoupravitel_needs_question') === 'true'
   );
   const handleMonthLock = () => {
-    if (!isPastMonth) return;
+    if (!isPastMonth) {
+      toast(
+        'За текущия и бъдещите месеци е разрешена редакцията на сумите и броя живущи при неплатени задължения. Миналите месеци са заключени по подразбиране, но могат временно да бъдат отключени.',
+        {
+          icon: 'ℹ️',
+          duration: 3000,
+          removeDelay: 1500,
+          id: 'month-lock-info',
+          style: {
+            alignItems: 'flex-start'
+          }
+        }
+      );
+
+      return;
+    }
 
     if (isMonthLocked) {
       setShowUnlockConfirm(true);
@@ -461,7 +479,6 @@ export default function AdminDashboard() {
                     : 'temporarily-unlocked'}`}
                 title={monthLockTitle}
                 aria-label={monthLockTitle}
-                aria-disabled={!isPastMonth}
                 onClick={handleMonthLock}
               >
                 <svg
@@ -486,6 +503,29 @@ export default function AdminDashboard() {
               </button>
             </h3>
             <div className="title-buttons-group">
+              <button
+                type="button"
+                onClick={() => setShowMessages(true)}
+                className="messages-btn"
+                title="Съобщение до всички"
+                aria-label="Съобщение до всички"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 6 9 7 9-7" />
+                </svg>
+              </button>
               <button
                 className="all-other-btn"
                 onClick={() => setShowAllOther(true)}
@@ -572,6 +612,7 @@ export default function AdminDashboard() {
                     <td className={`text-right ${isFeePaid(charge, 'elevator_fee') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.elevator_fee).toFixed(2)}
+                        maxAmount={99.99}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_fee', val)}
                         disabled={
                           isMonthLocked ||
@@ -587,6 +628,7 @@ export default function AdminDashboard() {
                     <td className={`text-right ${isFeePaid(charge, 'elevator_power') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.elevator_power).toFixed(2)}
+                        maxAmount={99.99}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'elevator_power', val)}
                         disabled={
                           isMonthLocked ||
@@ -603,6 +645,7 @@ export default function AdminDashboard() {
                     <td className={`text-right ${isFeePaid(charge, 'general_power') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.general_power).toFixed(2)}
+                        maxAmount={99.99}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'general_power', val)}
                         disabled={
                           isMonthLocked ||
@@ -620,6 +663,7 @@ export default function AdminDashboard() {
                     <td className={`text-right ${isFeePaid(charge, 'fund_ro') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.fund_ro).toFixed(2)}
+                        maxAmount={99.99}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'fund_ro', val)}
                         disabled={
                           isMonthLocked ||
@@ -636,6 +680,7 @@ export default function AdminDashboard() {
                     <td className={`text-right ${isFeePaid(charge, 'intercom') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.intercom).toFixed(2)}
+                        maxAmount={99.99}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'intercom', val)}
                         disabled={
                           isMonthLocked ||
@@ -652,6 +697,7 @@ export default function AdminDashboard() {
                     <td className={`text-right ${isFeePaid(charge, 'manager_fee') ? 'paid-fee-cell' : ''}`}>
                       <EditableCell
                         value={Number(charge.manager_fee).toFixed(2)}
+                        maxAmount={99.99}
                         onSave={(val) => handleInlineSave(charge.charge_id, 'manager_fee', val)}
                         disabled={
                           isMonthLocked ||
@@ -783,11 +829,19 @@ export default function AdminDashboard() {
             onCancel={() => setShowUnlockConfirm(false)}
           />
         )}
-        {selectedCharge && (
+        {selectedCharge && !showMessages && (
           <ChargeDetailsModal
             apartment={selectedCharge}
             currentMonth={currentMonth}
             initialScrollTop={detailsScrollTop}
+            onOpenMessages={(apt, scrollTop) => {
+              setDetailsScrollTop(scrollTop);
+              setMessageApartment({
+                id: apt.id,
+                number: apt.number
+              });
+              setShowMessages(true);
+            }}
             onClose={() => {
               setSelectedCharge(null);
               setDetailsScrollTop(0);
@@ -851,6 +905,15 @@ export default function AdminDashboard() {
           />
         )}
         {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+        {showMessages && (
+          <MessagesModal
+            apartment={messageApartment}
+            onClose={() => {
+              setShowMessages(false);
+              setMessageApartment(null);
+            }}
+          />
+        )}
         {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
         {showSetupQuestion && (
           <SetupQuestionModal

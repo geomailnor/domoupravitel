@@ -32,6 +32,56 @@
   text-align: center;
 }
 
+/* Бутон за получените съобщения */
+.resident-dashboard header .resident-messages-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #34495e;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.resident-dashboard header .resident-messages-btn:hover {
+  background: #e5f5ff;
+  color: #2980b9;
+  transform: none;
+  box-shadow: none;
+}
+
+.resident-owner-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.unread-messages-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 2px solid white;
+  border-radius: 10px;
+  background: #e74c3c;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Таблица с плащания */
 .resident-payments-table {
   width: 100%;
@@ -237,5 +287,15 @@
     flex-basis: 100%;
     text-align: center;
     margin-bottom: 0.5rem;
+  }
+
+  .resident-owner-group {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .resident-dashboard header .resident-owner-group>span {
+    flex-basis: auto;
+    margin-bottom: 0;
   }
 }

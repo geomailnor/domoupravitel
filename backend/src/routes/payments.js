@@ -229,9 +229,9 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
   }
 
   // 5. Валидация на amount (зависи от status)
-  if (!isValidAmount(amount)) {
+  if (!isValidAmount(amount, 9999.99)) {
     return res.status(400).json({
-      error: 'Невалидна сума!'
+      error: 'Невалидна сума! Максимум 9999.99 €.'
     });
   }
 
@@ -346,9 +346,9 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   // Валидация на amount, ако е подадено
   let amountNum;
   if (amount !== undefined) {
-    if (!isValidAmount(amount)) {
+    if (!isValidAmount(amount, 9999.99)) {
       return res.status(400).json({
-        error: 'Невалидна сума!'
+        error: 'Невалидна сума! Максимум 9999.99 €.'
       });
     }
 
@@ -542,9 +542,9 @@ router.post('/bulk', requireAuth, requireAdmin, async (req, res) => {
       return res.status(400).json({ error: `Ап. ${p.apartment_number}: ${monthError}` });
     }
 
-    if (!isValidAmount(p.amount)) {
+    if (!isValidAmount(p.amount, 9999.99)) {
       return res.status(400).json({
-        error: `Невалидна сума за ап. ${aptNum}`
+        error: `Невалидна сума за ап. ${aptNum}! Максимум 9999.99 €.`
       });
     }
 

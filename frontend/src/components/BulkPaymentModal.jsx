@@ -178,9 +178,10 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
       toast.error('Не сте избрали нито един апартамент');
       return;
     }
-    const num = parseFloat(otherData.amount);
-    if (isNaN(num) || num <= 0) {
-      toast.error('Въведете валидна сума');
+    const num = Number(otherData.amount);
+
+    if (!Number.isFinite(num) || num <= 0 || num > 9999.99) {
+      toast.error('Въведете сума от 0.01 до 9999.99 €');
       return;
     }
     if (!otherData.description.trim()) {
@@ -200,7 +201,7 @@ export default function BulkPaymentModal({ currentMonth, onClose, onUpdate }) {
         await api.post('/payments', {
           apartment_number: apNumber,
           month: otherData.month,
-          amount: parseFloat(otherData.amount),
+          amount: num,
           type: 'other',
           description: otherData.description.trim(),
           status: otherData.status,

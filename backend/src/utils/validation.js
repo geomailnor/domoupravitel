@@ -1,5 +1,5 @@
 // Проверка за валидна парична сума
-export function isValidAmount(value) {
+export function isValidAmount(value, maxAmount = 99999999.99) {
   if (typeof value !== 'number' && typeof value !== 'string') {
     return false;
   }
@@ -12,7 +12,7 @@ export function isValidAmount(value) {
     /^\d*(\.\d{0,2})?$/.test(raw) &&
     Number.isFinite(number) &&
     number >= 0 &&
-    number <= 99999999.99
+    number <= maxAmount
   );
 }
 
@@ -29,6 +29,6 @@ export function isValidResidentsCount(value) {
     /^\d+$/.test(raw) &&
     Number.isSafeInteger(number) &&
     number >= 0 &&
-    number <= 2147483647
+    number <= 9
   );
 }

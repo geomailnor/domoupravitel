@@ -61,12 +61,22 @@ export default function ChangePasswordModal({ onClose }) {
   return (
     <div className="modal-overlay">
       <div className="modal-content change-password-modal" ref={modalRef}>
+        <div className="modal-close-anchor">
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            aria-label="Затвори"
+          >
+            ×
+          </button>
+        </div>
+
         <div className="modal-header">
-          <button className="modal-close" onClick={onClose}>×</button>
+          <h2>Смяна на парола</h2>
         </div>
 
         <div className="modal-body">
-          <h2>Смяна на парола</h2>
           <p className="modal-subtitle">Въведете старата и новата си парола</p>
 
           <form onSubmit={handleSubmit} className="password-form">

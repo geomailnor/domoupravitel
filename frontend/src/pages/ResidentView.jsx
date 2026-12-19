@@ -5,8 +5,10 @@ import api from '../api.js';
 import { useAuth } from '../useAuth.js';
 import Spinner from '../components/Spinner.jsx';
 import { monthLabel } from '../components/i18n/translate.js';
+import '../components/ChargeDetailsModal.css';
 import ChangePasswordModal from '../components/ChangePasswordModal.jsx';
 import { fillMissingMonths } from '../utils/monthUtils.js';
+import ResidentMessagesModal from '../components/ResidentMessagesModal.jsx';
 import './Dashboard.css';
 import './ResidentView.css';
 
@@ -18,6 +20,10 @@ export default function ResidentView() {
   const [loading, setLoading] = useState(true);
   const [startMonth, setStartMonth] = useState('');
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [showMessages, setShowMessages] = useState(false);
+
+  const unreadCount = messages.filter(m => m.read_at === null).length;
 
   // Зареждане на историята и
   // Зареждане на start_month
@@ -40,7 +46,19 @@ export default function ResidentView() {
     };
     loadData();
   }, []);
+  // Зареждане на съобщенията
+  useEffect(() => {
+    const loadMessages = async () => {
+      try {
+        const response = await api.get('/messages/me');
+        setMessages(response.data);
+      } catch {
+        toast.error('Грешка при зареждане на съобщенията');
+      }
+    };
 
+    loadMessages();
+  }, []);
   // Изчисляване на дълга
   const unpaidStats = useMemo(() => {
     const currentMonth = new Date().toISOString().slice(0, 7);
@@ -78,7 +96,38 @@ export default function ResidentView() {
       <header>
         <h1>Апартамент {user?.number}</h1>
         <div>
-          {user?.owner_name && <span>{user.owner_name}</span>}
+          <div className="resident-owner-group">
+            {user?.owner_name && <span>{user.owner_name}</span>}
+            <button
+              type="button"
+              onClick={() => setShowMessages(true)}
+              className="resident-messages-btn"
+              title={`Съобщения (${unreadCount} непрочетени)`}
+              aria-label={`Съобщения (${unreadCount} непрочетени)`}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+
+              {unreadCount > 0 && (
+                <small className="unread-messages-badge">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </small>
+              )}
+            </button>
+          </div>
           <button
             className="change-password-btn"
             onClick={() => setShowChangePassword(true)}
@@ -272,6 +321,13 @@ export default function ResidentView() {
 
         {showChangePassword && (
           <ChangePasswordModal onClose={() => setShowChangePassword(false)} />
+        )}
+        {showMessages && (
+          <ResidentMessagesModal
+            onClose={() => setShowMessages(false)}
+            messages={messages}
+            setMessages={setMessages}
+          />
         )}
       </main>
     </div>

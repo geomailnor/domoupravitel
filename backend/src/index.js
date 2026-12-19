@@ -12,6 +12,7 @@ import settingsRoutes from './routes/settings.js';
 import reportsRoutes from './routes/reports.js';
 import chargesRoutes from './routes/charges.js';
 import ratesRoutes from './routes/rates.js';
+import messagesRoutes from './routes/messages.js';
 
 const app = express();
 
@@ -30,6 +31,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/charges', chargesRoutes);
 app.use('/api/rates', ratesRoutes);
+app.use('/api/messages', messagesRoutes);
 
 // Тестов endpoint
 app.get('/api/health', (req, res) => {

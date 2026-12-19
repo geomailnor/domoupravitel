@@ -147,6 +147,27 @@ async function createTables() {
         UNIQUE (charge_id, fee_type)
       );
     `);
+    // 10. messages (съобщения от домоуправителя)
+    await pool.query(`
+  CREATE TABLE IF NOT EXISTS messages (
+    id          SERIAL PRIMARY KEY,
+    title       VARCHAR(150) NOT NULL,
+    body        TEXT NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
+    // 11. message_recipients (получатели на съобщения)
+    await pool.query(`
+  CREATE TABLE IF NOT EXISTS message_recipients (
+    message_id  INTEGER NOT NULL
+                REFERENCES messages(id) ON DELETE CASCADE,
+    ap_id       INTEGER NOT NULL
+                REFERENCES apartments(id) ON DELETE CASCADE,
+    read_at     TIMESTAMPTZ,
+    PRIMARY KEY (message_id, ap_id)
+  );
+`);
     // Индекси
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_payments_apartment ON payments(ap_id);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_payments_month ON payments(month);`);
@@ -154,7 +175,7 @@ async function createTables() {
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_monthly_charges_month ON monthly_charges(month);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_monthly_charges_ap ON monthly_charges(ap_id);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_manual_incomes_month ON manual_incomes(month);`);
-
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_message_recipients_ap ON message_recipients(ap_id);`);
     await pool.query(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_unique 
         ON payments (ap_id, month, type)

@@ -1,0 +1,134 @@
+.resident-messages-modal {
+  width: min(650px, calc(100vw - 2rem));
+  max-width: 650px;
+  min-width: 0;
+  max-height: 92vh;
+  height: auto;
+  box-sizing: border-box;
+  scrollbar-gutter: auto;
+  overflow-x: hidden;
+  animation: fadeIn 0.4s ease-out;
+}
+
+.resident-messages-modal .modal-header {
+  background-color: #e5f5ff;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0.75rem 2.5rem;
+}
+
+.resident-messages-modal .modal-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #2c3e50;
+  text-align: center;
+}
+
+.resident-messages-modal .modal-close-anchor {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 11;
+}
+
+.resident-messages-modal .modal-close-anchor>.modal-close {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+}
+
+.resident-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.resident-message-item {
+  border: 1px solid #dce3e9;
+  border-radius: 6px;
+  background: #f8f9fa;
+  overflow: hidden;
+}
+
+.resident-message-item.unread {
+  border-left: 4px solid #2980b9;
+  background: #f0f7ff;
+}
+
+.resident-message-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1rem;
+  border: none;
+  background: transparent;
+  color: #34495e;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resident-message-toggle:hover {
+  background: #e5f0f8;
+}
+
+.resident-message-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.resident-message-title {
+  font-size: 1.05rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.unread .resident-message-title {
+  font-weight: 600;
+}
+
+.resident-message-date {
+  font-size: 0.9rem;
+  color: #7f8c8d;
+}
+
+.resident-unread-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #2980b9;
+}
+
+.resident-message-arrow {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.resident-message-body {
+  padding: 1rem;
+  border-top: 1px solid #dce3e9;
+  color: #34495e;
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resident-no-messages {
+  padding: 1.5rem;
+  text-align: center;
+  color: #7f8c8d;
+}
+
+@media (max-width: 480px) {
+  .resident-messages-modal .modal-body {
+    padding: 0.75rem;
+  }
+}
