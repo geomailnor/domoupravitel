@@ -64,7 +64,7 @@ export default function AdminDashboard() {
   const monthLockTitle = !isPastMonth
     ? 'Редакцията е разрешена'
     : isMonthLocked
-      ? 'Отключи за редактиране'
+      ? 'Отключи за редактиране на неплатените'
       : 'Заключи редактирането';
   const [unpaidOthers, setUnpaidOthers] = useState([]);
   const [showExpensesModal, setShowExpensesModal] = useState(false);
